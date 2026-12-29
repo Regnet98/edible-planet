@@ -12,29 +12,27 @@ def letters(k,out=4.2,scale=.5):
     e=edt(m>.5)/S; h=np.sqrt(np.clip(np.minimum(e,4.2)*(8.4-np.minimum(e,4.2)),0,None))*.95; v=(s.Y-s.Y[m>.5].min())/np.ptp(s.Y[m>.5])
     s.lay(m,G(h,1.4),GOLD,.75,1.15,s.n(9)*.25,ink='#7a3a04',iw=.55,shadow=.55,mul=1.06-.30*np.clip(v,0,1)[...,None]*np.array([.25,.75,1.1]),warm='#ff9a3a',wr=.25)
     g=np.clip((e-1.1)/.6,0,1)*np.clip((.44-v)/.03,0,1); s.c=s.c+(g*.20)[...,None]*np.array([1,.97,.8]); s.save('u_'+k)
-def coin():
-    N=12; Q=240; Y,X=np.mgrid[0:Q,0:Q].astype(np.float32); X=(X-Q/2+.5)/(Q*.40); Y=(Y-Q/2+.5)/(Q*.40)   # 正面高度图，半径 = 1
-    M=320; y,x=np.mgrid[0:M,0:M].astype(np.float32); x=(x-M/2+.5)/(M/2); y=(y-M/2+.5)/(M/2); r=np.hypot(x,y); h=np.where(r>.86,.075*np.sqrt(np.clip(1-((r-.93)/.07)**2,0,1)),0); an=np.arctan2(y,x)
-    h+=np.clip(1-np.hypot((((an/(2*np.pi)*40)%1)-.5)*.115,r-.79)/.03,0,1)**.5*.022
-    f=lambda d:[(a/150,-b/150-.02) for a,b in pts(d,24)]; lp=f('M-30 -25 C-50 -65 -105 -70 -108 -15 C-110 45 -55 84 0 84 C55 84 110 45 108 -15 C105 -70 50 -65 30 -25'); sh=np.full_like(x,9.)
-    for a in (lp,[(a_/150,b_/150-.02) for a_,b_ in pts('M-36 34 C-20 10 14 -6 44 -34',18)],[(a_/150,b_/150-.02) for a_,b_ in pts('M36 34 C20 10 -14 -6 -44 -34',18)]):
-        for (x0,y0),(x1,y1) in zip(a,a[1:]): dx,dy=x1-x0,y1-y0; t=np.clip(((x-x0)*dx+(y-y0)*dy)/(dx*dx+dy*dy+1e-9),0,1); sh=np.minimum(sh,np.hypot(x-x0-t*dx,y-y0-t*dy))
-    h+=np.sqrt(np.clip(1-(sh/.115)**2,0,1))*.085; h=G(h,1.0); gy,gx=np.gradient(h,2/M); nn=np.stack([-gx,-gy,np.ones_like(h)],-1); nn/=np.linalg.norm(nn,axis=-1,keepdims=True); ao=np.clip(1-7*np.clip(G(h,7)-h,0,None),.45,1)
-    L=np.array([-.45,-.62,.64]); L/=np.linalg.norm(L); hv=L+np.array([0,0,1]); hv/=np.linalg.norm(hv); fr=[]
-    from scipy.ndimage import map_coordinates as mc
-    for i in range(N):
-        th=math.pi*i/N; c,sn=math.cos(th),math.sin(th); T=.20; rgb=np.zeros((Q,Q,3),np.float32); al=np.zeros((Q,Q),np.float32); s0=1 if c>=0 else -1; ac=max(abs(c),.02)
-        def disc(off): return np.clip((1-np.hypot((X-off)/ac,Y))*Q*.40*max(ac,.12)+.5,0,1)
-        off=-T/2*sn; o2=T/2*sn                    # 边：两个圆片之间那一圈，刻着细齿
-        x_in=np.clip((np.sqrt(np.clip(1-Y*Y,0,1))*ac+T/2*abs(sn)-np.abs(X))*Q*.4+.5,0,1)*(np.abs(Y)<1); reed=.5+.5*np.sin(np.arcsin(np.clip(Y,-1,1))*46); v=np.clip(.62-.42*Y-.1,0,1)*(.62+.38*reed)
-        e=ramp(v,GOLD); rgb=e; al=x_in
-        fo=(T/2*sn)*(-1 if c>=0 else 1)*-1; X2=(X-fo*(1 if c>=0 else 1))/(ac*s0); d=disc(fo); 
-        px,py=(X2+1)/2*M-.5,(Y+1)/2*M-.5; n=np.stack([mc(nn[...,k],[py,px],order=1,mode='nearest') for k in range(3)],-1); a_=mc(ao,[py,px],order=1,mode='nearest'); 
-        n2=np.stack([n[...,0]*c+n[...,2]*sn*0+0,n[...,1],n[...,2]],-1); n2[...,0]=n[...,0]*abs(c)*s0+n[...,2]*sn*(-1 if c>=0 else 1)*.75; n2/=np.linalg.norm(n2,axis=-1,keepdims=True)
-        df=n2@L; sp=np.clip(n2@hv,0,1); face=ramp((.14+.86*np.clip(df*.95+.05,0,1))*a_+.10*np.exp(-((X2*.7+Y*.7+1.1-2.4*i/N)/.20)**2),GOLD)+(np.clip((sp-.90)/.10,0,1)**2*.75)[...,None]*np.array([1,.96,.78]); face+=(.42*np.exp(-((X2*.7+Y*.7+1.25-2.6*i/N)/.11)**2))[...,None]
-        rgb=rgb*(1-d[...,None])+face*d[...,None]; al=np.maximum(al,d); 
-        p=np.zeros((Q,Q,4),np.float32); ed=np.clip((3.4-edt(al<.5))/1.4,0,1); p[...,:3]=hexc('#4a1f04'); p[...,3]=ed; a=al[...,None]; p[...,:3]=p[...,:3]*(1-a)+np.clip(rgb,0,1)*a; p[...,3]=np.maximum(p[...,3],al); fr.append(p)
-    st=np.concatenate(fr,1); Image.fromarray((np.clip(st,0,1)*255).astype(np.uint8)).save('u_coin.png')
+def coin(): # 静止的金币，正面压着小厨师的脸
+    from heroes import P,Point,band
+    s=Pan(-100,-100,100,100,41); k=1.08; T=lambda ge:__import__('shapely.affinity',fromlist=['x']).translate(__import__('shapely.affinity',fromlist=['x']).scale(ge,k,k,origin=(0,0)),0,17)
+    r=np.hypot(s.X,s.Y); an=np.arctan2(s.Y,s.X); m=np.clip((94-r)*S/1.5+.5,0,1); h=np.zeros_like(r)
+    h+=6.5*np.sqrt(np.clip(1-((r-87)/7.5)**2,0,1))
+    def up(ge,hi,rnd,cut=0): # 往上叠一层浮雕，边缘圆润
+        a=s.mask(T(ge)); e=edt(a>.5)/S; b=hi*np.sqrt(np.clip(1-(1-np.clip(e/rnd,0,1))**2,0,1)); ring=np.clip(edt(a<.5)/S,0,9); return a,b,ring
+    def add(ge,hi,rnd,base=0,groove=1.4):
+        nonlocal h
+        a,b,ring=up(ge,hi,rnd); h=np.where(a>.5,base+b,h-groove*np.exp(-(ring/1.3)**2)*(a<=.5))
+    hat=P('M-38 -34 C-50 -47 -31 -56 -20 -63 C-10 -70 -6 -76 -2 -83 Q0 -86 2 -83 C6 -76 10 -70 20 -63 C31 -56 50 -47 38 -34Z')
+    face=P('M-43 14 C-45 -16 -24 -26 0 -26 C24 -26 45 -16 43 14 C43 44 22 58 0 58 C-22 58 -43 44 -43 14Z'); tash=P('M0 30 C-8 22 -20 24 -28 32 C-34 38 -42 36 -44 30 C-44 46 -26 50 -14 45 C-6 42 -2 38 0 36 C2 38 6 42 14 45 C26 50 44 46 44 30 C42 36 34 38 28 32 C20 24 8 22 0 30Z')
+    add(face,6.5,11); add(hat,7,10)
+    hm=s.mask(T(hat)); u=((s.Y-17)/k+.42*s.X/k)/15; h-=hm*2.6*np.clip(1-np.abs(u-np.round(u))/.12,0,1)
+    add(band(-28,41,8.5),4.2,5,5.5)
+    for q in(-1,1):
+        add(Point(q*16.5,3).buffer(9.5),1.6,3,6.0,1.8); a=s.mask(T(Point(q*16.5+1,4.5).buffer(4.6))); h-=a*4.6
+        add(LineString([(q*28,-15),(q*8,-10)]).buffer(3.4),3.2,3,6.2,1.2)
+    add(tash,5.2,5.5,6.2,1.8); add(Point(0,24).buffer(10),6,9,7.2,1.6)
+    h=G(h,1.5); ao=np.clip(1-.085*np.clip(G(h,9)-h,0,None),.42,1)
+    s.lay(m,h,GOLD,.9,1.0,mul=(1-.17*(np.clip((79-r)/3,0,1)*np.clip(1.2-h/2.2,0,1))[...,None]*np.array([.55,1,1.5]))*ao[...,None]*np.array([1,.97,.9])+(1-ao[...,None])*np.array([.25,.12,.02]),ink='#5a2a04',iw=.9,shadow=0,warm='#ffb040',wr=.18); s.save('u_coin')
 RX,RY,DP=132,21,232
 def netpt(phi,v): r=RX*math.sqrt(max(0,1-v*v)); return (r*math.cos(phi),DP*v+RY*(r/RX)*math.sin(phi))
 def rope(s,lines,w,rp,sh,**kw):
@@ -58,12 +56,10 @@ def net():
     s=Pan(-150,-36,150,248,31); sil_=Polygon([netpt(math.pi+math.pi*i/60,0) for i in range(61)]+[netpt(0,i/60) for i in range(1,61)]+[netpt(math.pi,i/60) for i in range(60,0,-1)]); m=s.mask(sil_)
     s.c[:]=ramp(np.clip(.25+(s.Y+20)/420+(s.X)/900,0,1),[(0,'#3a1c0e'),(1,'#7a4a2a')]); s.a=m*.50; bk=s.c.copy(),s.a.copy(); rope(s,mesh(False),1.7,[(a,c) for a,c in zip((0,.3,.6,.85,1),('#2c160a','#5c3a20','#8a6038','#b48a58','#d8b684'))],0); s.save('u_netback')
     s=Pan(-150,-36,150,248,32); rope(s,mesh(True),2.3,ROPE,.35); edge=[[netpt(0,i/60) for i in range(61)]+[netpt(math.pi,i/60) for i in range(60,-1,-1)]]; rope(s,edge,4.2,ROPE,.4); s.save('u_netfront')
-    # 黄铜网圈，分前后两半，绳子就缠在圈上
+    # 黄铜网圈，分前后两半
     for nm,a0,a1 in(('u_rimback',math.pi,2*math.pi),('u_rimfront',0,math.pi)):
         s=Pan(-150,-36,150,40,33); arc=[(RX*math.cos(a0+(a1-a0)*i/80),RY*math.sin(a0+(a1-a0)*i/80)) for i in range(81)]; g=LineString(arc).buffer(6.2,quad_segs=12); m=s.mask(g); e=edt(m>.5)/S; h=np.sqrt(np.clip(e*(12.4-e),0,None))*1.05
         s.lay(m,G(h,1.4),BRASS,1.0,1.3,s.n(6)*.15,ink='#4a1f06',iw=.8,shadow=0)
-        for i in range(1,16):
-            t=a0+(a1-a0)*i/16; x,y=RX*math.cos(t),RY*math.sin(t); put(s,Polygon([(x-3,y-7.4),(x+3,y-7.4),(x+3,y+7.4),(x-3,y+7.4)]).buffer(1),ROPE,1,gloss=.3,tight=.1,iw=.5,shadow=.4)
         s.save(nm)
     s=Pan(-16,-150,190,18,34); gr=G(s.r.standard_normal(s.X.shape).astype(np.float32),(S*1,S*1)); u=(s.X*.79-s.Y*.62); v=(s.X*.62+s.Y*.79); t=np.sin(v*2.2+s.n(20)*1.5)
     put(s,LineString([(6,-4),(196,-154)]).buffer(9.5),WOOD,1,mul=1-np.clip(t*.10,-.05,.12)[...,None]*np.array([.7,1,1.1])); put(s,LineString([(-2,2),(30,-23)]).buffer(11.5,cap_style='flat'),BRASS,1); s.save('u_handle')

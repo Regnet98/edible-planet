@@ -8,7 +8,8 @@ for c in '0123456789+':
 DIGH=bot-top
 for n in('u_t_new','u_t_boss','u_t_perfect','u_t_record','u_t_title'):
     i=Image.open(n+'.png').convert('RGBA'); i=i.crop(i.split()[3].point(lambda v:255 if v>20 else 0).getbbox()); i=i.resize((round(i.width*.8),round(i.height*.8)),Image.LANCZOS); ART[n]=uri(i,88)
-c=Image.open('u_coin.png').convert('RGBA'); ART['u_coin']=uri(c.resize((c.width//2,c.height//2),Image.LANCZOS),88)
+c=Image.open('u_coin.png').convert('RGBA'); ART['u_coin']=uri(c.resize((200,200),Image.LANCZOS),92)
+exec(open('variants.py').read())
 def warm(n):
     a=np.asarray(Image.open(n+'.png').convert('RGBA'),np.float32); l=a[...,:3].mean(-1,keepdims=True)/255; sat=(a[...,:3].max(-1,keepdims=True)-a[...,:3].min(-1,keepdims=True))/255; k=np.clip(1-sat*3,0,1)
     a[...,:3]=a[...,:3]*(1-k)+k*(np.array([[255,150,60]])*(.62+l)); return Image.fromarray(a.clip(0,255).astype('uint8'),'RGBA').save(n+'_w.png')

@@ -44,6 +44,7 @@ python game.py
 - `show.py`：结算演出
 - `skin.py`：字体、按钮、数字、挥网、声音
 - `faces.py`：表情
+- `special.py`：特殊食材的身体（换色 `_c`、加长 `_l`）；`moods.py`：墨镜和情绪；`variants.py`：装进游戏
 - `cook.py`、`menu.py`、`heroes.py`、`ui.py`：画图
 - `sfx.py`：合成音效，另外需要 ffmpeg
 - `sfx_real.py`：把 `录音` 里的原始录音剪成另一套音效，放在 `snd_real` 备用

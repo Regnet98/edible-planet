@@ -1,0 +1,57 @@
+# 特殊食材：身体（换色 / 加长）× 脸（墨镜 / 花痴 / 委屈 / 暴躁），用到时才合成
+import moods as MD
+SPB={}
+for n,(im,box,f,q) in F.CAST.items():
+    if n=='knuckle': continue
+    ART[n+'_c']=uri(small(im+'_c')); SPB[n+'_c']=dict(a=n+'_c',box=box,d=[0,0])
+    if n=='schnitzel':
+        for st,L in dict(sleep=[(-27,-14,.84,14),(30,-16,.84,40)],shock=[(66,-56,.8,14)],idle=[(32,-20,1.02,14)]).items():
+            b=small(im+'_c'); l0=small('f_lemon')
+            for x,y,z,r in L: l=l0.resize((round(l0.width*z),)*2,Image.LANCZOS).rotate(-r,Image.BICUBIC,expand=True); t=Image.new('RGBA',b.size); t.paste(l,(round((x-box[0])*2-l.width/2),round((y-box[1])*2-l.height/2))); b=Image.alpha_composite(b,t)
+            ART[f'schnitzel_c-{st}']=uri(b)
+for k,(im,box,d) in MD.BOX2.items(): ART[k]=uri(small(im)); ART[k+'?']=uri(small(im+'_sil'),80); SPB[k]=dict(a=k,box=box,d=[-d[0],-d[1]],sil=1)
+for n in MD.MO:
+    for m,fn in MD.MOODS.items():
+        for st in('sleep','idle','shock','watch'):
+            if m in('cool','love') and st=='watch': continue
+            FACE[f'{n}-{m}-{st}']=df+re.sub(r'(\d\.\d\d)\d+',r'\1',fn(n,st))
+R("const open_ = src","const BODY = "+json.dumps(SPB)+";\nconst open_ = src")
+# 合成一张图的步骤单独拿出来，平时的和特殊的共用
+i=s.index("  await Promise.all(Object.entries(SPR).map("); j=s.index("})();\nconst QM",i)
+s=s[:i]+"""  await Promise.all(Object.keys(SPR).map(k => cook(k, art)));
+"""+s[j:]
+R("const load = (async () => {","""async function cook(key, art) {
+  const [a, face, x, y, w, h, d = [0, 0]] = SPR[key], Z = 2, pad = 34, c = document.createElement('canvas'), q = c.getContext('2d');
+  c.width = (w + pad * 2) * Z; c.height = (h + pad * 2) * Z;
+  if (art[a]) { q.shadowColor = 'rgba(90,40,18,.55)'; q.shadowBlur = 22; q.shadowOffsetX = 10; q.shadowOffsetY = 22; q.drawImage(art[a], pad * Z, pad * Z, w * Z, h * Z); q.shadowColor = 'transparent'; }
+  const f = face && await open_('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="${x - pad} ${y - pad} ${w + pad * 2} ${h + pad * 2}">${FACE[face]}</svg>`));
+  if (f) q.drawImage(f, 0, 0);
+  img[key] = {c, x: x - pad + d[0], y: y - pad + d[1], w: w + pad * 2, h: h + pad * 2};
+}
+const load = (async () => {""")
+R("function sprite(key, x, y, k","""// 特殊食材：body 是 c（换颜色）或 l（加长），mood 是墨镜、花痴、委屈、暴躁，可以叠加，越特别越值钱
+const SPECIAL = .2, MOODS = ['cool', 'love', 'cry', 'mad'], made = new Map();
+function special(f, body = '', mood = '') {
+  const bk = f.s + '_' + body, B = BODY[bk]; if (body && !B) body = '';
+  const s = f.s + (body && '_' + body) + (mood && '~' + mood);
+  if (made.has(s) || s === f.s) return made.get(s) || f;
+  const base = SPR[f.s + '-idle'], box = body ? B.box : base.slice(2, 6), d = body ? B.d : [0, 0], long = body === 'l', tall = f.s === 'cake';
+  const o = {...f, s, body, mood, base: f, k: f.k * (long ? .86 : 1), w: f.w * (long && !tall ? 1.36 : 1), h: f.h * (long && tall ? 1.12 : 1), v: f.v * (body ? 2 : 1) * (mood === 'cool' ? 3 : mood ? 2 : 1)};
+  made.set(s, o); EYES[s] = mood === 'cool' || mood === 'love' ? [] : EYES[f.s].map(([x, y, a, b, r]) => [x + d[0], y + d[1], a, b, r]); QM[s] = [QM[f.s][0] + d[0], QM[f.s][1] + d[1]];
+  const lemon = f.s === 'schnitzel', skin = (st, m) => lemon && (m || st !== 'watch') ? (body ? 'schnitzel_c-' : 'schnitzel-') + (st === 'watch' ? 'idle' : st) : lemon ? body ? 'schnitzel_c-idle' : 'schnitzel-idle' : body ? B.a : f.s;
+  for (const st of ['sleep', 'idle', 'shock', 'watch']) {
+    const calmly = st === 'watch' && (mood === 'cool' || mood === 'love');
+    SPR[s + '-' + st] = [skin(st, mood), mood ? f.s + '-' + mood + '-' + (calmly ? 'idle' : st) : f.s + '-' + st, ...box, d];
+  }
+  SPR[s + '-dark'] = [long ? bk + '?' : f.s + '?', '', ...box, d]; SPR[s + '-darkwatch'] = [long ? bk + '?' : f.s + '?', f.s + '-peek', ...box, d];
+  for (const st of ['sleep', 'idle', 'shock', 'watch', 'dark', 'darkwatch']) cook(s + '-' + st, raw);
+  return o;
+}
+function dress(f) {                        // 大多数是普通的，偶尔来一个特殊的
+  if (Math.random() > SPECIAL) return f;
+  const r = Math.random(), any = a => a[Math.floor(Math.random() * a.length)], bodies = BODY[f.s + '_l'] ? ['c', 'l'] : ['c'];
+  return special(f, r < .58 ? any(bodies) : '', r > .46 ? any(MOODS) : '');
+}
+function sprite(key, x, y, k""")
+R("const f = pool[Math.floor(Math.pow(Math.random(), .75) * pool.length)];","const f = dress(pool[Math.floor(Math.pow(Math.random(), .75) * pool.length)]);")
+R("window.dig = {get s() { return S; },","window.dig = {FOODS, special, img, EYES, get s() { return S; },")

@@ -103,9 +103,7 @@ function tapShow() {                       // 点一下加快，不想等的人�
 }
 cv.addEventListener('pointerdown', () => { if (S.mode === 'end') tapShow(); });
 addEventListener('keydown', e => { if (S.mode === 'end' && $('panel').hidden && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tapShow(); } });
-function coinDraw(x, y, r, ph) {           // 转动的金币：12 帧立体渲染
-  const n = ((Math.floor(ph / Math.PI * 12) % 12) + 12) % 12, d = r * 2.5; if (raw.u_coin) g.drawImage(raw.u_coin, n * raw.u_coin.height, 0, raw.u_coin.height, raw.u_coin.height, x - d / 2, y - d / 2, d, d);
-}
+function coinDraw(x, y, r) { const m = raw.u_coin; if (m) g.drawImage(m, x - r * 1.07, y - r * 1.07, r * 2.14, r * 2.14); }   // 静止的金币，正面是小厨师
 const pic = (k, x, y, h, a = 1) => { const m = raw[k]; if (!m) return; const w = h * m.width / m.height; g.globalAlpha = a; g.drawImage(m, x - w / 2, y - h / 2, w, h); g.globalAlpha = 1; };
 function digits(s, x, y, h) {              // 立体金字
   const k = h / DIG.h, ws = [...s].map(c => DIG.w[c] * k); let q = x - ws.reduce((a, b) => a + b, 0) / 2;
@@ -124,10 +122,10 @@ function drawShow() {
   }
   g.globalAlpha = .82; part('u_netfront', [-150, -36, 150, 248], sy); g.globalAlpha = 1; part('u_rimfront', [-150, -36, 150, 40]);
   g.restore();
-  for (const c of q.coins) { g.globalAlpha = Math.min(1, c.life * 3); coinDraw(c.x, c.y, c.r, c.ph + S.t * c.w); } g.globalAlpha = 1;
+  for (const c of q.coins) { g.globalAlpha = Math.min(1, c.life * 3); coinDraw(c.x, c.y, c.r); } g.globalAlpha = 1;
   if (q.stage === 'count' || q.stage === 'done' && q.total) {
     const beat = q.stage === 'done' ? 1 + .35 * Math.exp(-q.t * 7) : 1 + .03 * Math.sin(S.t * 60), n = String(q.shown);
-    const DW = [...n].reduce((v, c) => v + DIG.w[c], 0) * 74 / DIG.h; g.save(); g.translate(NX, 88); g.scale(beat, beat); coinDraw(-DW / 2 - 12, 0, 27, q.stage === 'count' ? S.t * 9 : S.t * 1.6); digits(n, 28, 0, 74); g.restore();
+    const DW = [...n].reduce((v, c) => v + DIG.w[c], 0) * 74 / DIG.h; g.save(); g.translate(NX, 88); g.scale(beat, beat); coinDraw(-DW / 2 - 14, 0, 33); digits(n, 28, 0, 74); g.restore();
     const vis = q.lines.filter((_, i) => q.stage === 'done' || q.p >= i / q.lines.length * .8);
     if (q.lines.length > 1) label(vis.map((l, i) => l[0] + (i ? ' +' : ' ') + l[1]).join('   '), NX, 146, 19);
     if (q.stage === 'done' && q.record) { const k = clamp(q.t / .25, 0, 1); g.save(); g.translate(200, 191); g.rotate(-.05); g.scale(2.4 - 1.4 * k, 2.4 - 1.4 * k); pic('u_t_record', 0, 0, 58, k); g.restore(); }
