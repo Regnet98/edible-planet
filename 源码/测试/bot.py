@@ -4,7 +4,7 @@ import sys
 JS="""(o)=>{const D=dig,res=[];for(let r=0;r<o.n;r++){D.save.seen=o.seen;D.save.deep=o.deep;D.reset();D.build();const S=D.s;S.mode='down';let t=0,think=0,aim=200,wait=[];S.x=200;
  const dt=1/120;while((S.mode==='down'||S.mode==='up')&&t<600){
   if((think-=dt)<=0){think=o.react*(.7+Math.random()*.6);const dn=S.mode==='down',dir=dn?1:-1;let best=S.x,bs=1e9;
-   for(let x=16;x<=384;x+=8){let c=Math.abs(x-S.x)*.12;for(const q of S.things){if(q.gone)continue;const dy=(q.y-S.y)*dir;if(dy<-20||dy>o.look)continue;if(q.beer){if(dn&&Math.abs(q.x-x)<30)c-=20;continue}if(!dn&&!q.hard){const tt=Math.max(0,dy)/300,xx=S.x+Math.sign(x-S.x)*Math.min(Math.abs(x-S.x),tt*330);if(Math.abs(q.x-xx)<34)c-=60*Math.exp(-Math.max(0,dy)/110);continue}
+   for(let x=16;x<=384;x+=8){let c=Math.abs(x-S.x)*.12;for(const q of S.things){if(q.gone)continue;const dy=(q.y-S.y)*dir;if(dy<-20||dy>o.look)continue;if(q.hard==='pot'&&dn){if(Math.abs(q.x-x)<40)c+=8;continue}if(q.beer){if(dn&&Math.abs(q.x-x)<30)c-=20;continue}if(!dn&&!q.hard){const tt=Math.max(0,dy)/300,xx=S.x+Math.sign(x-S.x)*Math.min(Math.abs(x-S.x),tt*330);if(Math.abs(q.x-xx)<34)c-=60*Math.exp(-Math.max(0,dy)/110);continue}
      let lo=q.x-q.w/2,hi=q.x+q.w/2;if(q.hard==='pin'){lo=q.x0-q.move-12;hi=q.x0+q.move+12}if(q.hard==='fork'){lo=q.side<0?0:400-q.reach;hi=q.side<0?q.reach:400}if(!q.hard&&q.move){lo-=20;hi+=20}
      const tt=Math.max(0,dy-14)/Math.max(200,S.speed),xx=S.x+Math.sign(x-S.x)*Math.min(Math.abs(x-S.x),Math.max(0,tt-.05)*330),gap=Math.max(lo-xx,xx-hi);const m=o.margin;if(gap<m)c+=(m-gap+6)*30*Math.exp(-Math.max(0,dy)/110)}
     if(c<bs){bs=c;best=x}}

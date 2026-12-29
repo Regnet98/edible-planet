@@ -19,13 +19,14 @@ with sync_playwright() as p:
     print('offscreen',r)
     pg.evaluate("""()=>{const s=dig.s;s.things=[];s.y=30;s.tail=['cake','thu','nur','pea','bacon','schnitzel','pea','thu','nur','pea','knuckle'].map((k,i)=>({f:F[k],x:200,y:60+i*30,tilt:0,safe:1,pop:0}));}""")
     pg.wait_for_function("dig.s.mode==='air'")
-    while pg.evaluate("dig.s.mode")=='air':
-        pg.wait_for_function("dig.s.mode!=='air'||(!dig.s.net&&dig.s.cool<=0&&dig.s.air.some(a=>a.state==='fly'&&a.t>1.15&&a.t<1.8))",timeout=9000)
+    for _ in range(1):
+        pg.wait_for_function("dig.s.mode!=='air'||(!dig.s.net&&!dig.s.used&&dig.s.air.some(a=>a.state==='fly'&&a.t>1.15&&a.t<1.8))",timeout=9000)
         if pg.evaluate("dig.s.mode")!='air':break
         x,y,k=pg.evaluate("(()=>{const r=document.getElementById('c').getBoundingClientRect(),f=dig.s.air.filter(a=>a.state==='fly'&&a.t>.2);const k=r.width/400;return [r.left+k*f.reduce((s,a)=>s+a.x,0)/f.length,r.top+k*f.reduce((s,a)=>s+a.y,0)/f.length,k]})()")
-        pg.mouse.move(x-100*k,y);pg.mouse.down()
-        for i in range(1,8):pg.mouse.move(x-100*k+i*30*k,y)
-        pg.wait_for_timeout(60);pg.mouse.up()
+        import math
+        pg.mouse.move(x+68*k,y);pg.mouse.down()
+        for i in range(1,27):pg.mouse.move(x+math.cos(i/4)*62*k,y+math.sin(i/4)*48*k)
+        pg.mouse.up();pg.wait_for_function("dig.s.mode!=='air'",timeout=9000)
     print(pg.evaluate("[dig.s.missed,[...dig.s.hide].length,dig.s.show.total]"))
     seen=0;t0=pg.evaluate("performance.now()")
     pg.wait_for_function("dig.s.show.stage==='drop'&&dig.s.show.body.length>3",timeout=20000);shot()

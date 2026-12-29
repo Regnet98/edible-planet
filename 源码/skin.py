@@ -76,6 +76,7 @@ body,button,input{{font-family:StarCN,system-ui,sans-serif;font-synthesis:none;f
 # 只嵌入用得到的字
 exec(open('flow.py').read())
 exec(open('heat.py').read())
+exec(open('slice.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
@@ -85,7 +86,7 @@ for m in sorted(glob.glob('fonts/smiley-sans/files/*.woff2'),key=lambda f:('lati
     miss-=set(w); o=subset.Options(); o.flavor='woff2'; o.layout_features=['kern']; o.hinting=False; q=subset.Subsetter(o); q.populate(text=''.join(w)); q.subset(f); f.flavor='woff2'; b=io.BytesIO(); f.save(b)
     faces+=f"@font-face{{font-family:StarCN;font-weight:100 900;src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');unicode-range:{','.join('U+%X'%ord(c) for c in w)}}}\n"
 R('/*FONT*/',faces); print('字体',len(faces)//1024,'KB 缺字',''.join(sorted(c for c in miss if ord(c)>127)))
-s=s.replace('按住划一网，一个不漏有奖励','一网兜住，不漏有奖').replace("'#ff5a00'","'#e2463a'")
+s=s.replace("'#ff5a00'","'#e2463a'")
 # 每出一个新版本，存档都换一个名字：图鉴清零，从全黑开始
 import hashlib; KEY='dig-'+hashlib.sha1(s.encode()).hexdigest()[:8]
 R("let save = {seen:","const KEY = '"+KEY+"';\nlet save = {seen:")
