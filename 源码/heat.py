@@ -52,21 +52,36 @@ R("    if (m > 30 && Math.random() < .10 && save.seen.includes(NUR.n)","""    if
     if (m > 30 && free.size > 3 && Math.random() < .10 && save.seen.includes(NUR.n)""")
 R("  S.gen = {y, lane};","  Object.assign(S.gen, {y, lane, beer});")
 R("""    if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {
-""","""    if (t.beer) {                            // 冰啤酒：降一度
-      if (hit(t, S.x, S.y, 34, 26)) { t.gone = true; S.heat = Math.max(0, S.heat - BAL.热度.冰啤酒减); S.chill = 1; play('ice', 1); S.shake = Math.max(S.shake, 4); bits(t.x, t.y, 12, '#fffdf4', 190); bits(t.x, t.y, 10, '#a9e4fa', 230); }
+""","""    if (t.beer) {                            // 冰啤酒：真撞上才算，撞碎，降一度
+      if (hit(t, S.x, S.y, BAL.难度.碰撞 + 4, 22)) { S.heat = Math.max(0, S.heat - BAL.热度.冰啤酒减); S.chill = 1; S.kick = 0; play('ice', 1); play('mug', .6); S.shake = Math.max(S.shake, 9); S.stop = .05; smash(t, ['stein']); bits(t.x, t.y, 16, '#fffdf4', 230); bits(t.x, t.y, 14, '#a9e4fa', 280); }
       continue;
     }
     if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {
 """)
 R("      if (t.hard) { kitchen(t); continue; }","      if (t.beer) { mug(t); continue; }\n      if (t.hard) { kitchen(t); continue; }")
 R("if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {","if (hit(t, S.x, S.y, down ? BAL.难度.碰撞 : t.hard ? 14 : 46, 22)) {")
+# 下去时撞锅：撞飞，热一度，往前窜；上来时锅还是会撞掉尾巴
+R("        if (t.hard) { t.gone = true; bits(t.x, t.y, 14, '#fff3d8'); turn('撞上了，往回走！'); }","        if (t.hard === 'pot') { S.heat += BAL.热度.撞锅加; S.kick = 1; S.chill = 0; S.shake = 13; S.stop = .05; play('mug', 1); play('burst', .8); play('steam', 1, {rate: 1.25}); smash(t, ['potb', 'potl']); bits(t.x, t.y - 8, 20, '#d9822b', 280); bits(t.x, t.y, 10, '#fff3d8', 240); continue; }\n        if (t.hard) { t.gone = true; bits(t.x, t.y, 14, '#fff3d8'); turn('撞上了，往回走！'); }")
+R("function turn(why) {","""// 被撞飞的东西：打着转飞出去
+function smash(t, parts) {
+  t.gone = true; const side = Math.sign(t.x - S.x) || (Math.random() < .5 ? -1 : 1);
+  parts.forEach((k, i) => (S.flung = S.flung || []).push({k, x: t.x, y: t.y - i * 14, z: k === 'stein' ? .36 : KIT.pot.k, vx: side * rnd(240, 380) * (i ? -.5 : 1), vy: S.speed + rnd(-260, -120) - i * 160, a: 0, va: side * rnd(7, 12) * (i ? -1.4 : 1), life: 1}));
+}
+function debris(dt) {
+  for (const f of S.flung || []) { f.life -= dt * 1.1; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 700 * dt; f.a += f.va * dt; if (f.life > 0) { g.globalAlpha = Math.min(1, f.life * 2.5); sprite(f.k, f.x, f.y, f.z, f.a); g.globalAlpha = 1; } }
+  if (S.flung) S.flung = S.flung.filter(f => f.life > 0);
+}
+function turn(why) {""")
+R("    for (const p of [...S.tail].reverse()) {","    debris(real);\n    for (const p of [...S.tail].reverse()) {")
+# 空中散得更开
+R("rad = w.length > 1 ? 10 + 30 * Math.sqrt(i / (w.length - 1)) : 0;","AIR = BAL.空中, rad = w.length > 1 ? AIR.中心 + AIR.散开 * Math.sqrt(i / (w.length - 1)) : 0;")
+R("t: -i * .03,","t: -i * AIR.错开,"); R("tight: Math.cos(ang) * rad * 1.15,","tight: Math.cos(ang) * rad * AIR.横向,")
 # ---- 铁锅冒汽 ----
 R("function kitchen(t) {","""function boil(t, dt) {
-  const B = BAL.铁锅, dy = t.y - S.y, down = S.mode === 'down';
+  const B = BAL.铁锅, dy = t.y - S.y;
   if (t.boil === undefined && Math.abs(dy) < B.多近) { t.boil = 0; t.lidx = 0; play('steam', .7); }
   if (t.boil === undefined) return;
   const was = t.boil; t.boil += dt; if (was < B.几秒 && t.boil >= B.几秒) play('lid', .6);
-  if (t.boil > .2 && t.boil < B.几秒 - .3 && !t.burnt && down && Math.abs(S.x - t.x) < 26 && S.y > t.y - B.汽高 - 14 && S.y < t.y - 14) { t.burnt = true; S.heat += BAL.热度.蒸汽加; S.kick = 1; play('steam', 1, {rate: 1.25}); }
 }
 function lidUp(t) {                          // 锅盖现在抬多高，0 到 1
   const n = BAL.铁锅.几秒, u = t.boil; if (u === undefined || u >= n + .35) return 0;
@@ -103,7 +118,7 @@ R("    sprite('chef', 0, 20, .35); g.restore();","""    const hot = clamp((S.hea
     if (S.chill > 0) { g.globalAlpha = S.chill * .7; g.fillStyle = '#bfeeff'; g.beginPath(); g.arc(0, 8, 34 * (1.5 - S.chill * .5), 0, 7); g.fill(); g.globalAlpha = 1; }
     g.restore();
     if (hot > .45 && !calm.matches && Math.random() < hot * .35) S.bits.push({x: S.x + rnd(-8, 8), y: S.y, vx: rnd(-60, 60), vy: dn ? rnd(-260, -120) : rnd(120, 260), s: rnd(2, 4), life: .4, c: Math.random() < .5 ? '#ffb03a' : '#ff5a1c'});""")
-R("下去：什么都别碰，左右躲开，越深越快","下去：左右躲开，越热越快，冰啤酒能降温")
+R("下去：什么都别碰，左右躲开，越深越快","下去：撞锅会加速，撞冰啤酒会减速，其他都躲开")
 # ---- 开始页“调手感”里可以试各项升级 ----
 R("$('mute').addEventListener('click'","""for (const [k, u] of Object.entries(BAL.升级)) {
   const l = document.createElement('label'), i = document.createElement('input'); l.append('升级：' + u.名字 + ' ', i); Object.assign(i, {type: 'range', min: 0, max: u.等级.length - 1, step: 1, value: save.up[k] | 0}); i.dataset.up = k;

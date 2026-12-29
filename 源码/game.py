@@ -1,7 +1,11 @@
 import json,base64,io,math,re
 from PIL import Image, ImageFilter, ImageChops
 import faces as F, taste as T, art2 as A
-def uri(im,q=84): b=io.BytesIO(); im.save(b,'WEBP',quality=q,method=6); return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
+import hashlib,os
+def uri(im,q=84): # 压过的图存在 .cache 里，没改过就直接用
+    os.makedirs('.cache',exist_ok=True); p='.cache/'+hashlib.sha1(f'{im.mode}{im.size}{q}'.encode()+im.tobytes()).hexdigest()+'.webp'
+    if not os.path.exists(p): b=io.BytesIO(); im.save(b,'WEBP',quality=q,method=6); open(p,'wb').write(b.getvalue())
+    return 'data:image/webp;base64,'+base64.b64encode(open(p,'rb').read()).decode()
 def small(n,k=2): i=Image.open(n+'.png').convert('RGBA'); return i.resize((round(i.width*k/4),round(i.height*k/4)),Image.LANCZOS)
 def halo(im,r,c=(255,248,232)): # 奶油色柔边
     p=Image.new('RGBA',(im.width+r*4,im.height+r*4)); p.paste(im,(r*2,r*2)); a=p.split()[3].filter(ImageFilter.MaxFilter(r*2+1)).filter(ImageFilter.GaussianBlur(1)); b=Image.new('RGBA',p.size,c+(0,)); b.putalpha(a); b.alpha_composite(p); return b
