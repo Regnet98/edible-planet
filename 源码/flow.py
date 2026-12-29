@@ -8,7 +8,7 @@ LEN=json.load(open('loop/len.json')); LOOP={k:base64.b64encode(open(f'loop/{k}.m
 # ---------- 星球更深，食材按新的深度分布 ----------
 R("const MAX_M = 80, GROUND = 610;            // 本趟最深、接东西时的地面高度","const GROUND = 610;                         // 接东西时的地面高度")
 for q in(1,2,3): ART[f'mash{q}']='data:image/jpeg;base64,'+base64.b64encode(open(f'mash{q}.jpg','rb').read()).decode()
-R("k: .50, w: 108, h: 124,","k: .36, w: 74, h: 86,")
+R("k: .50, w: 108, h: 124,","k: .30, w: 64, h: 74,")
 for a,b in(("v: 15, d: 4}","v: 15, d: 12}"),("v: 20, d: 8}","v: 20, d: 30}"),("v: 35, d: 24}","v: 35, d: 70}"),("v: 50, d: 40}","v: 50, d: 150}"),("v: 90, d: 56}","v: 90, d: 230}"),("v: 300, d: MAX_M}","v: 300, d: 300}")): R(a,b)
 R("let save = {seen: [], best: 0};","const START = ['豌豆', '培根'];             // 家常菜，一开始就认识\nlet save = {seen: START.slice(), best: 0, deep: 0};")
 R("save.seen = []; store();","save.seen = START.slice(); save.deep = 0; store();")
