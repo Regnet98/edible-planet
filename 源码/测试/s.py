@@ -9,7 +9,7 @@ with sync_playwright() as p:
     # 害怕的表情
     for _ in range(6):
         pg.click('#go')
-        ok=pg.evaluate("""()=>{const s=dig.s,F={};s.things.forEach(t=>t.f&&(F[t.f.s]=t.f));window.F=F;if(Object.keys(F).length<8)return 0;s.things=[];s.y=1500;s.speed=0;s.x=200;
+        ok=pg.evaluate("""()=>{const s=dig.s,F=Object.fromEntries(dig.FOODS.map(f=>[f.s,f]));F.knuckle=s.things.find(t=>t.f&&t.f.s==='knuckle').f;window.F=F;if(Object.keys(F).length<8)return 0;s.things=[];s.y=1500;s.speed=0;s.x=200;
           [['pea',110,40],['thu',310,40],['pretzel',90,130],['schnitzel',310,130],['cake',90,30],['bacon',200,150]].forEach(([k,x,y],i)=>i!=4&&s.things.push({f:F[k],x,x0:x,y:1500+y,w:1,h:1,move:0,ph:0}));return 1}""")
         if ok: break
         pg.reload();pg.wait_for_timeout(2000)

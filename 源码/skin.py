@@ -74,6 +74,7 @@ body,button,input{{font-family:StarCN,system-ui,sans-serif;font-synthesis:none;f
 @media (prefers-reduced-motion:reduce){{#go{{transition:none}}}}
 """+s[i:]
 # 只嵌入用得到的字
+exec(open('flow.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
@@ -86,6 +87,6 @@ R('/*FONT*/',faces); print('字体',len(faces)//1024,'KB 缺字',''.join(sorted(
 s=s.replace('按住划一网，一个不漏有奖励','一网兜住，不漏有奖').replace("'#ff5a00'","'#e2463a'")
 # 每出一个新版本，存档都换一个名字：图鉴清零，从全黑开始
 import hashlib; KEY='dig-'+hashlib.sha1(s.encode()).hexdigest()[:8]
-R("let save = {seen: [], best: 0};","const KEY = '"+KEY+"';\nlet save = {seen: [], best: 0};")
+R("let save = {seen:","const KEY = '"+KEY+"';\nlet save = {seen:")
 R("'dig-v2'","KEY",2)
 R("const store = () =>","try { for (const k of Object.keys(localStorage)) if (k.startsWith('dig-') && k !== KEY) localStorage.removeItem(k); } catch {}   // 旧版本的存档不要了\nconst store = () =>")
