@@ -78,6 +78,7 @@ exec(open('flow.py').read())
 exec(open('heat.py').read())
 exec(open('air.py').read())
 exec(open('dex.py').read())
+exec(open('book.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
@@ -88,8 +89,8 @@ for m in sorted(glob.glob('fonts/smiley-sans/files/*.woff2'),key=lambda f:('lati
     faces+=f"@font-face{{font-family:StarCN;font-weight:100 900;src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');unicode-range:{','.join('U+%X'%ord(c) for c in w)}}}\n"
 R('/*FONT*/',faces); print('字体',len(faces)//1024,'KB 缺字',''.join(sorted(c for c in miss if ord(c)>127)))
 s=s.replace("'#ff5a00'","'#e2463a'")
-# 每出一个新版本，存档都换一个名字：图鉴清零，从全黑开始
-import hashlib; KEY='dig-'+hashlib.sha1(s.encode()).hexdigest()[:8]
-R("let save = {seen:","const KEY = '"+KEY+"';\nlet save = {seen:")
+# 存档
+import hashlib; KEY='dig-save'   # 德国星球定稿了：存档名字从此固定，更新不再清空图鉴
+R("let save = {seen:","const KEY = '"+KEY+"';\ntry { if (!localStorage.getItem(KEY)) { const old = Object.keys(localStorage).find(k => /^dig-[0-9a-f]{8}$/.test(k)); if (old) localStorage.setItem(KEY, localStorage.getItem(old)); } } catch {}   // 上一版的图鉴接着用\nlet save = {seen:")
 R("'dig-v2'","KEY",2)
-R("const store = () =>","try { for (const k of Object.keys(localStorage)) if (k.startsWith('dig-') && k !== KEY) localStorage.removeItem(k); } catch {}   // 旧版本的存档不要了\nconst store = () =>")
+R("const store = () =>","save.seen = save.seen.filter(n => ALL.includes(n)); try { for (const k of Object.keys(localStorage)) if (k.startsWith('dig-') && k !== KEY) localStorage.removeItem(k); } catch {}   // 旧版本的存档不要了\nconst store = () =>")
