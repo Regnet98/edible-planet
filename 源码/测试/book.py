@@ -8,7 +8,7 @@ with sync_playwright() as p:
     g.evaluate("()=>{localStorage.clear();localStorage.setItem('dig-0a1b2c3d',JSON.stringify({seen:[...dig.ALL.filter((_,i)=>i%2===0),'黄金猪肘'],best:77}))}");g.reload();g.wait_for_timeout(3500);print('旧存档接上',g.evaluate("[dig.save.seen.length,dig.save.best,Object.keys(localStorage)]"))
     def shot(): g.screenshot(path=f'/tmp/k{n[0]}.png');n[0]+=1
     def tap(x,y,w=700): r=g.evaluate("(()=>{const r=document.getElementById('c').getBoundingClientRect();return [r.left,r.top,r.width/400]})()");g.mouse.click(r[0]+x*r[2],r[1]+y*r[2]);g.wait_for_timeout(w)
-    shot();g.click('#book');g.wait_for_timeout(900);shot();print('先看到封面',g.evaluate("dig.book.page"));tap(200,380,330);shot();g.wait_for_timeout(900);shot();tap(204,250,250);shot();g.wait_for_timeout(700);shot();print('页',g.evaluate("dig.book.page"))
+    shot();g.click('#book');g.wait_for_timeout(900);shot();print('先看到封面',g.evaluate("dig.book.page"));tap(200,600,330);shot();g.wait_for_timeout(900);shot();tap(204,250,250);shot();g.wait_for_timeout(700);shot();print('页',g.evaluate("dig.book.page"))
     tap(384,190+96,250);shot();g.wait_for_timeout(600);shot();tap(384,190+288,1000);shot()
     c=g.evaluate("(()=>{const l=dig.pageOf(dig.PG.findIndex(p=>p.lv===3)),i=l.findIndex(q=>dig.save.seen.includes(q.n));return dig.cell(i)})()");tap(*c,900);shot();print('点开',g.evaluate("dig.book.card&&dig.book.card.rev.n"));tap(200,650,300);print('合上卡片',g.evaluate("dig.book.card"))
     c=g.evaluate("(()=>{const l=dig.pageOf(dig.PG.findIndex(p=>p.lv===3)),i=l.findIndex(q=>!dig.save.seen.includes(q.n));return dig.cell(i)})()");tap(*c,200);print('没解锁的点不开',g.evaluate("dig.book.card"))

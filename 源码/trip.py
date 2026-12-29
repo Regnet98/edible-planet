@@ -1,7 +1,7 @@
 # 新图鉴（硬卡纸封面、木桌、柔光、活页环、卷着翻的纸）和回餐厅的过场
 def jpg(n): return 'data:image/jpeg;base64,'+base64.b64encode(open(n,'rb').read()).decode()
-for k in('bk_table','bk_paper','tr_bg'): ART[k]=jpg(k+'.jpg')
-for k in('bk_cover','bk_shell','bk_card','bk_slot','bk_ring','bk_globe','bk_btn','tr_door'): ART[k]=uri(Image.open(k+'.png').convert('RGBA'),86)
+for k in('bk_table','bk_paper','tr_sky'): ART[k]=jpg(k+'.jpg')
+for k in('bk_cover','bk_shell','bk_card','bk_slot','bk_ring','bk_globe','bk_btn','tr_door','tr_land','tr_home','cf_base','cf_back','cf_eye','cf_browl','cf_browr','cf_tash','cf_mouth'): ART[k]=uri(Image.open(k+'.png').convert('RGBA'),86)
 def swap(a,b,new):
     global s
     assert s.count(a)==1,(s.count(a),a); i=s.index(a); j=s.index(b,i); s=s[:i]+new+s[j:]
@@ -95,10 +95,40 @@ function curl(paint, e, stiff) {             // 把一页卷着翻过去：切�
   }
 }
 const shade = (x, y, w, h, r, a) => { g.save(); g.shadowColor = `rgba(58,22,6,${a})`; g.shadowBlur = r * SC; g.shadowOffsetX = r * .42 * SC; g.shadowOffsetY = r * .55 * SC; g.fillStyle = '#6a2018'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.restore(); };
-function cover() { if (raw.bk_cover) g.drawImage(raw.bk_cover, PX - 11, PY - 12, PW + 24, PH + 24); }
+// 封面上的金币老头：眼睛跟着鼠标走，点他会生气，点多了转过身不理人。从头到尾都是金的
+const CF = /*CF*/, CO = {x: 217, y: 351, r: 96}, OLD = {mx: 217, my: 700, idle: 9, ex: 0, ey: 0, ang: 0, hits: 0, hurt: 9, back: 0, turn: 0, wink: 3};
+addEventListener('pointermove', e => { if (B) { [OLD.mx, OLD.my] = at(e); OLD.idle = 0; } });
+const onOld = (x, y) => B && B.page === -2 && B.f >= 1 && Math.hypot(x - CO.x, y - CO.y) < CO.r;
+function pokeOld(x, y) {
+  const o = OLD; o.mx = x; o.my = y; o.idle = 0; o.hurt = 0; o.px = (x - CO.x) / CO.r; o.hits++; o.ang = Math.min(1, Math.max(o.ang, .55) + .18); play('coin' + Math.floor(Math.random() * 5), .8, {rate: rnd(.55, .7)}); play('thump', .35 + .4 * o.ang, {rate: 1.2});
+  if (o.hits >= 5 && !o.back) { o.back = 2.6; o.hits = 0; play('swing', .7, {rate: .9}); }
+}
+function oldMan(dt) {
+  const o = OLD, still = calm.matches; o.idle += dt; o.hurt += dt; if (o.hurt > 1.6) { o.ang = Math.max(0, o.ang - dt * .55); if (o.ang === 0) o.hits = 0; } if (o.back > 0) o.back = Math.max(0, o.back - dt); o.turn += ((o.back > 0 ? 1 : 0) - o.turn) * Math.min(1, dt * 9); if ((o.wink -= dt) < -.16) o.wink = rnd(2.2, 5);
+  let dx = o.mx - CO.x, dy = o.my - CO.y + 18, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 70); const tx = dx / d * k, ty = dy / d * k; o.ex += (tx - o.ex) * Math.min(1, dt * 14); o.ey += (ty - o.ey) * Math.min(1, dt * 14);
+}
+function drawOld() {
+  const o = OLD, u = CO.r / 94, a = ease(o.ang), h = o.hurt, sh = calm.matches ? 0 : Math.exp(-h * 5) * Math.sin(h * 46), mad = calm.matches ? 0 : a * Math.sin(B.t * 52) * .5, flip_ = Math.cos(o.turn * Math.PI), hop = calm.matches ? 0 : Math.max(0, Math.sin(Math.min(1, h / .3) * Math.PI)) * .05;
+  const put = (n, x, y, r = 0, kx = 1, ky = 1, al = 1) => { const b = CF[n], m = raw[n]; if (!m || al <= 0) return; g.save(); g.globalAlpha *= al; g.translate(b[0] + b[2] / 2 + x, b[1] + b[3] / 2 + y); g.rotate(r); g.scale(kx, ky); g.drawImage(m, -b[2] / 2, -b[3] / 2, b[2], b[3]); g.restore(); };
+  g.save(); g.translate(CO.x + mad + sh * 1.6, CO.y); g.rotate(sh * .07 * (o.px < 0 ? -1 : 1)); const z = u * (1 + hop); g.save(); g.shadowColor = 'rgba(40,6,4,.72)'; g.shadowBlur = (7 + hop * 160) * SC; g.shadowOffsetX = (3.5 + hop * 60) * SC; g.shadowOffsetY = (4.5 + hop * 80) * SC; g.fillStyle = '#8a4a08'; g.beginPath(); g.ellipse(0, 0, Math.max(2, 92 * z * Math.abs(flip_)), 92 * z, 0, 0, 7); g.fill(); g.restore();
+  if (Math.abs(flip_) < .97) { g.fillStyle = '#b8730f'; g.beginPath(); g.ellipse(4 * Math.sin(o.turn * Math.PI), 0, Math.max(3, 93 * z * Math.abs(flip_)), 93 * z, 0, 0, 7); g.fill(); }
+  g.scale(z * Math.max(.02, Math.abs(flip_)), z);
+  if (flip_ < 0) { if (raw.cf_back) g.drawImage(raw.cf_back, -100, -100, 200, 200); }
+  else {
+    if (raw.cf_base) g.drawImage(raw.cf_base, -100, -100, 200, 200); const lx = o.ex * 4.6, ly = o.ey * 4.2 + a * .6, w = o.wink < 0 && a < .3 ? .12 : 1, small = 1 - .20 * a;
+    put('cf_eye', lx - 35.64, ly, 0, small, small * w); put('cf_eye', lx, ly, 0, small, small * w);
+    put('cf_mouth', 0, 2 - 3 * a, 0, .72 + .28 * a, .3 + .7 * a + mad * .12, clamp(a * 3 - .6, 0, 1)); const tw = calm.matches ? 0 : a * Math.sin(B.t * 34) * .035 + sh * .05; put('cf_tash', o.ex * .8, -5.5 * a + o.ey * .5, tw, 1, 1 + .08 * a);
+    const by = 5.2 * a + (o.ey < 0 ? o.ey * 1.2 * (1 - a) : 0); put('cf_browl', 2.2 * a + o.ex * .6, by, .34 * a); put('cf_browr', -2.2 * a + o.ex * .6, by, -.34 * a);
+  }
+  g.restore();
+  if (a > .75 && !calm.matches && o.turn < .1) for (const q of [-1, 1]) for (let i = 0; i < 3; i++) {   // 气得耳朵冒烟
+    const v = (B.t * 1.3 + i / 3) % 1, r = 6 + 17 * v, x = CO.x + q * (50 + 62 * v), y = CO.y + 4 - 30 * v * v, s_ = g.createRadialGradient(x - r * .2, y - r * .3, 0, x, y, r), m = (a - .75) * 4 * (1 - v) * Math.min(1, v * 5); s_.addColorStop(0, `rgba(255,252,240,${.95 * m})`); s_.addColorStop(.55, `rgba(255,244,222,${.7 * m})`); s_.addColorStop(1, 'rgba(255,240,214,0)'); g.fillStyle = s_; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+}
+function cover() { if (raw.bk_cover) g.drawImage(raw.bk_cover, PX - 11, PY - 12, PW + 24, PH + 24); drawOld(); }
 const stiffNow = () => B.from === -2 || B.page === -2;
 function drawBook(real) {
-  B.t += real; B.f = Math.min(1, B.f + real / (B.page === -2 || B.from === -2 ? .85 : .62)); const e = calm.matches ? 1 : ease(B.f), closed = B.page === -2; SC = cv.width / W;
+  B.t += real; oldMan(real); B.f = Math.min(1, B.f + real / (B.page === -2 || B.from === -2 ? .85 : .62)); const e = calm.matches ? 1 : ease(B.f), closed = B.page === -2; SC = cv.width / W;
   if (raw.bk_table) g.drawImage(raw.bk_table, 0, 0, W, H);
   const inn = calm.matches ? 1 : ease(B.t / .45); g.save(); if (inn < 1) { g.translate(0, (1 - inn) * -26); g.translate(NX, 360); g.scale(1 + .10 * (1 - inn), 1 + .10 * (1 - inn)); g.translate(-NX, -360); }   // 书轻轻放到桌上
   shade(PX - 8, PY - 7, PW + 16, PH + 15, 9, .5); shade(PX - 8, PY - 7, PW + 16, PH + 15, 30 + 30 * (1 - inn), .55);
@@ -115,16 +145,17 @@ function drawBook(real) {
   g.save(); g.globalCompositeOperation = 'soft-light'; const sun = g.createLinearGradient(-150, 550, 550, -150); for (const [a, b] of [[0, 0], [.10, 0], [.15, .75], [.29, .75], [.34, .05], [.37, .05], [.42, .85], [.60, .85], [.65, .05], [.68, .05], [.73, .7], [.86, .7], [.92, 0], [1, 0]]) sun.addColorStop(a, `rgba(255,248,214,${b * .44})`); g.fillStyle = sun; g.fillRect(-10, -10, W + 20, H + 20); g.restore();   // 阳光从左上角 45 度照下来
   const v = g.createRadialGradient(120, 180, 300, 170, 300, 640); v.addColorStop(0, 'rgba(50,20,6,0)'); v.addColorStop(1, 'rgba(50,20,6,.30)'); g.fillStyle = v; g.fillRect(-10, -10, W + 20, H + 20);
   g.save(); g.shadowColor = 'rgba(58,22,6,.4)'; g.shadowBlur = 6 * SC; g.shadowOffsetY = 3 * SC; box(12, 12, 84, 42, 12); g.fillStyle = '#fbf0d8'; g.fill(); g.restore(); label(closed ? '返回' : B.page < 0 ? '合上' : '星球', 54, 33, 19, '#4a2416', 'rgba(0,0,0,0)');
-  if (closed && B.t > .7) { g.globalAlpha = calm.matches ? 1 : .66 + .3 * Math.sin(B.t * 3); label('点一下翻开', NX, 688, 18, '#fff6e2', 'rgba(50,18,6,.95)'); g.globalAlpha = 1; }
+  if (closed && B.t > .7) { g.globalAlpha = calm.matches ? 1 : .66 + .3 * Math.sin(B.t * 3); label('点封面翻开', NX, 688, 18, '#fff6e2', 'rgba(50,18,6,.95)'); g.globalAlpha = 1; }
   if (B.card) { B.card.t += real; drawReveal(B.card); }
 }
 """)
 R("B = {page: -1, from: 'cover', dir: 1, f: 0, t: 0, card: null};","B = {page: -2, from: -2, dir: 1, f: 1, t: 0, card: null};"); R("play('swing', .7, {rate: .8}); minis.clear(); }","play('thump', .5, {rate: .9}); minis.clear(); }")
 R("if (to < -1) return closeBook();","if (to < -2) return closeBook();"); R("to > 3) return;","to >= PG.length) return;")
 R("const pageOf = lv =>","const kindOf = lv =>")
+R("/*CF*/",json.dumps(json.load(open("coinface.json"))))
 R("/*NAT*/",json.dumps(json.load(open('nat.json')),ensure_ascii=False))
 R("B.f = 0; play('swing', .6, {rate: 1.1}); }","B.f = 0; play('swing', .6, {rate: to === -2 || B.from === -2 ? .75 : 1.1}); if (to === -2) setTimeout(() => play('thump', .6, {rate: .8}), 700); }")
-R("return flip(B.page < 0 ? -2 : -1);\n  if (B.page < 0) { if (Math.hypot(x - NX, y - 264) < 112 || Math.abs(x - NX) < 110 && y > 365 && y < 455)","return flip(B.page === -2 ? -3 : B.page < 0 ? -2 : -1);\n  if (B.page === -2) return x > PX - 10 && x < PX + PW + 14 && y > PY - 12 && y < H ? flip(-1) : undefined;\n  if (B.page < 0) { if (Math.hypot(x - NX - 7, y - 252) < 122 || Math.abs(x - NX) < 110 && y > 375 && y < 468)")
+R("return flip(B.page < 0 ? -2 : -1);\n  if (B.page < 0) { if (Math.hypot(x - NX, y - 264) < 112 || Math.abs(x - NX) < 110 && y > 365 && y < 455)","return flip(B.page === -2 ? -3 : B.page < 0 ? -2 : -1);\n  if (onOld(x, y)) return pokeOld(x, y);\n  if (B.page === -2) return x > PX - 10 && x < PX + PW + 14 && y > PY - 12 && y < H ? flip(-1) : undefined;\n  if (B.page < 0) { if (Math.hypot(x - NX - 7, y - 252) < 122 || Math.abs(x - NX) < 110 && y > 375 && y < 468)")
 R("if (y > PY - 40 && y < PY + 10) { const i = Math.floor((x - PX - 10) / 82); if (i >= 0 && i < 4) flip(i); return; }","if (x > PX + PW - 12) { const i = Math.floor((y - PY - 46) / 96); if (i >= 0 && i < 4) flip(PG.findIndex(p => p.lv === i)); return; }")
 R("if (B.page - Math.sign(dx) >= -1)","if (B.page - Math.sign(dx) >= -2)")
 R("B.card ? B.card = null : flip(B.page < 0 ? -2 : -1);","B.card ? B.card = null : flip(B.page === -2 ? -3 : B.page < 0 ? -2 : -1);"); R("&& !B.card && B.page >= 0) flip(B.page - 1);","&& !B.card && B.page >= -1) flip(B.page - 1);")
@@ -136,10 +167,10 @@ s=re.sub(r"#book\{min-width:132px;.*?#panel\.sheet #book\{[^}]*\}","#book{width:
 R("window.dig = {goHome,","document.documentElement.style.setProperty('--btn', 'url(' + ART.bk_btn + ')');\nwindow.dig = {goHome,") if False else None
 # ---- 回餐厅的过场 ----
 R("function draw(real) {","""let TR = null;                               // 过场。t：第几秒
-const T_ = {jump: .75, fly: 2.35, land: 3.25, open: 3.9, pour: 5.3, end: 5.9}, DOOR = [173.6, 482, 54.9];   // 门洞：左边、上边、宽
+const T_ = {jump: .75, fly: 2.35, land: 5.0, open: 5.6, pour: 7.0, end: 7.6}, DOOR = [173.6, 482, 54.9];   // 门洞：左边、上边、宽
 function goHome() {
   if (TR || S.mode !== 'end') return; const list = (S.show ? S.show.items : S.got).slice(-14); list.forEach(f => food(f, 'idle', -999, -999));
-  TR = {t: calm.matches ? 99 : 0, list, puff: [], fall: [], n: 0, x0: clamp(S.hole || 200, 60, 340)}; $('panel').hidden = true; S.pops = []; if (S.show) S.show.coins = []; play('burst', .7, {rate: 1.2}); play('swing', .9, {rate: .7});
+  TR = {t: calm.matches ? 99 : 0, list, puff: [], fall: [], n: 0, th: 0, tv: 0, x0: clamp(S.hole || 200, 60, 340)}; $('panel').hidden = true; S.pops = []; if (S.show) S.show.coins = []; play('burst', .7, {rate: 1.2}); play('swing', .9, {rate: .7});
 }
 function sack(x, y, k, a, list, open) {      // 收了口的网兜，食材挤在里面
   g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k); const m = (n, b) => raw[n] && g.drawImage(raw[n], b[0], b[1], b[2] - b[0], b[3] - b[1]);
@@ -153,7 +184,7 @@ function clouds(y0, dens, a) {               // 一层一层的软云，往下�
   g.save(); g.globalAlpha *= a; for (let i = 0; i < dens; i++) { const x = (i * 137.5) % 460 - 30, y = y0 + (i * 71) % 300, w = 200 + (i * 58) % 190; g.drawImage(puffy, x - w / 2, y - w * .31, w, w * .62); } g.restore();
 }
 function hero(x, y, a, k = 1, flame = 0) {   // 小厨师，钻头朝上当火箭
-  if (flame > 0) { for (const [c, l, w] of [['rgba(255,120,40,.5)', 74, 15], ['rgba(255,196,80,.8)', 50, 10], ['#fff6d0', 28, 5]]) { const h = l * flame * (.85 + .15 * Math.sin(TR.t * 60)); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-w, 26); g.quadraticCurveTo(-w * .7, 26 + h * .6, 0, 26 + h); g.quadraticCurveTo(w * .7, 26 + h * .6, w, 26); g.fill(); g.restore(); } }
+  if (flame > 0) { for (const [c, l, w] of [['rgba(255,120,40,.5)', 74, 15], ['rgba(255,196,80,.8)', 50, 10], ['#fff6d0', 28, 5]]) { const h = l * flame * (.85 + .15 * Math.sin(TR.t * 60)); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-w, 48); g.quadraticCurveTo(-w * .7, 48 + h * .6, 0, 48 + h); g.quadraticCurveTo(w * .7, 48 + h * .6, w, 48); g.fill(); g.restore(); } }
   g.save(); g.translate(x, y); g.rotate(a); sprite('chef', 0, 20 * k, .35 * k); g.restore();
 }
 function drawTrip(real) {
@@ -171,23 +202,40 @@ function drawTrip(real) {
     hero(x, y, a, 1.12, clamp((t - .3) * 3, 0, 1)); sack(nx, ny, mix(1, .36, ease(g2)), Math.sin(t * 7) * .10 * g2, L); hero(x, y, a, 1.12);
     if (cl > 100 && cl < 1500) clouds(-900 + cl * 1.7, 6, .8 * clamp((1500 - cl) / 500, 0, 1));
     if (hit(.28)) { play('burst', .9, {rate: .9}); S.shake = 12; }
-  } else {                                   // 落到餐厅门口
-    const d = clamp((t - T_.fly) / (T_.land - T_.fly), 0, 1), e = 1 - (1 - d) ** 3, z = 1 + .62 * ease((t - T_.pour) / (T_.end - T_.pour)); g.save(); g.translate(W2, mix(545, 345, (z - 1) / .62)); g.scale(z, z); g.translate(-W2, -545); g.translate(0, (1 - e) * 430);
-    g.fillStyle = '#1b1740'; g.fillRect(-60, -700, W + 120, 1800); if (raw.tr_bg) g.drawImage(raw.tr_bg, 0, 0, W, H); if (raw.tr_bg) { const m = raw.tr_bg, q = m.height / H; g.save(); g.translate(0, H * 2 - .5); g.scale(1, -1); g.drawImage(m, 0, 590 * q, m.width, 110 * q, 0, 590, W, 110); g.restore(); }
+  } else {                                   // 关火，翻过云，往小镇里落，一直落到餐厅门口。镜头一路跟着，不切
+    const d = clamp((t - T_.fly) / (T_.land - T_.fly), 0, 1), S01 = (a, b) => ease(clamp((d - a) / (b - a), 0, 1)), z = 1 + .62 * ease((t - T_.pour) / (T_.end - T_.pour)); g.save(); g.translate(W2, mix(545, 345, (z - 1) / .62)); g.scale(z, z); g.translate(-W2, -545);
+    const drop = 1 - S01(.10, .72), zf = .40 + .60 * S01(.50, .97), sy = drop * 760, fy = drop * 980;   // 远山走得慢，近处的房子走得快
+    const c0 = S01(0, .2), c = g.createLinearGradient(0, 0, 0, H); c.addColorStop(0, '#1b1740'); c.addColorStop(1, `rgb(${[mix(64, 27, c0), mix(40, 23, c0), mix(104, 64, c0)].map(Math.round).join()})`); g.fillStyle = c; g.fillRect(-60, -700, W + 120, 1800);
+    for (let i = 0; i < 70; i++) { const y = ((i * 97.3) % 720 + 90 * (1 + i % 3) - (1 - drop) * 620 * (.5 + .25 * (i % 3))); if (y > sy + 60 || y < -5) continue; g.globalAlpha = .35 + .65 * ((i * 37) % 10) / 10; g.fillStyle = '#fff6e0'; g.fillRect((i * 61.7) % 400, y, 1 + i % 2, 1 + i % 2 + Math.sin(Math.min(1, d * 2.2) * Math.PI) * 7); } g.globalAlpha = 1;
+    if (raw.tr_sky) g.drawImage(raw.tr_sky, -30, sy - 30, W + 60, H + 60);
+    // 刚离开的土豆泥星球，越来越远，最后像月亮一样挂在天上
+    const pm = S01(0, .55), pr = mix(46, 15, pm), px = mix(W2, 62, pm), py = mix(612, 92, pm); if (raw.bk_globe) { if (pr > 9) banner(px + pr * .2, py - pr * .62, pr * .6); g.drawImage(raw.bk_globe, px - pr * 1.23, py - pr * 1.31, pr * 2.46, pr * 2.62); }
+    // 小镇
+    g.save(); g.translate(W2, 583 + fy); g.scale(zf, zf); g.translate(-W2, -583); if (raw.tr_land) g.drawImage(raw.tr_land, -300, 300, 1000, 570); if (raw.tr_home) g.drawImage(raw.tr_home, 23.6, 140, 352.8, 460.6);
     // 烟囱冒烟
     if (raw.puff) for (let i = 0; i < 6; i++) { const u = (S.t * .16 + i / 6) % 1, r = 14 + 34 * u; g.globalAlpha = .55 * Math.min(1, u * 5) * (1 - u); g.drawImage(raw.puff, 268 + 26 * u + Math.sin(S.t + i) * 5 - r / 2, 162 - 110 * u - r / 2, r, r); } g.globalAlpha = 1;
     // 门：两扇往里开
-    const o = ease((t - T_.land - .1) / .5), [dx, dy, dw] = DOOR, h = 101, dg = raw.tr_door; if (dg) for (const s_ of [1, -1]) { const w = dw / 2 * (1 - o * .84); g.save(); g.translate(s_ > 0 ? dx : dx + dw, dy); g.transform(s_, s_ * 0 + o * .10, 0, 1, 0, 0); g.drawImage(dg, 0, 0, w + .6, h); g.fillStyle = `rgba(40,10,4,${o * .42})`; g.globalCompositeOperation = 'source-atop'; g.globalCompositeOperation = 'source-over'; g.restore(); }
+    const o = ease((t - T_.land - .15) / .5), [dx, dy, dw] = DOOR, h = 101, dg = raw.tr_door; if (dg) for (const s_ of [1, -1]) { const w = dw / 2 * (1 - o * .84); g.save(); g.translate(s_ > 0 ? dx : dx + dw, dy); g.transform(s_, o * .10, 0, 1, 0, 0); g.drawImage(dg, 0, 0, w + .6, h); g.restore(); }
     if (o > 0) { const l = g.createRadialGradient(W2, 560, 10, W2, 580, 150); l.addColorStop(0, `rgba(255,214,120,${.62 * o})`); l.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = l; g.fillRect(20, 440, 360, 280); }
-    if (hit(T_.land + .1)) play('lid', .8, {rate: .7}); if (hit(T_.land)) { play('thump', 1, {rate: .8}); S.shake = 12; for (let i = 0; i < 16; i++) q.puff.push({x: W2 + rnd(-34, 34), y: 624, vx: rnd(-130, 130), vy: rnd(-70, -10), r: rnd(12, 26), life: 1}); }
-    const y = d < 1 ? mix(300, 588, d * d) - (1 - e) * 430 : 588 - Math.abs(Math.sin(clamp((t - T_.land) / .34, 0, 1) * Math.PI)) * 12, goin = ease((t - T_.pour + .35) / .55), hx = W2 - 58 + goin * 58, hy = y - goin * 34;
+    g.restore();
+    const dust = (x, n, v) => { for (let i = 0; i < n; i++) q.puff.push({x: x + rnd(-24, 24), y: 624, vx: rnd(-130, 130) * v, vy: rnd(-70, -10) * v, r: rnd(12, 26), life: 1}); };
+    if (hit(T_.land + .15)) play('lid', .8, {rate: .7}); if (hit(T_.land)) { play('thump', 1, {rate: .8}); S.shake = 12; dust(142, 14, 1); } if (hit(T_.land + .13)) { play('thump', .9, {rate: 1.05}); play('pop', .5, {rate: .7}); S.shake = 7; dust(252, 10, .8); }
+    if (hit(2.45)) play('swing', .8, {rate: .6}); if (hit(3.95)) play('burst', .7, {rate: 1.15});
+    // 飞行路线：飘到最高处，侧着往下掉，绕过屋顶，喷火刹住，落在门口
+    const K = [[0, 200, 300, 0], [.13, 214, 262, .25], [.32, 292, 262, .62], [.52, 300, 318, .34], [.70, 206, 356, -.42], [.86, 122, 446, -.20], [1, 142, 588, 0]], at_ = (n, c_) => { let i = 0; while (i < K.length - 2 && n > K[i + 1][0]) i++; const [a, b] = [K[i], K[i + 1]], p = K[i - 1] || a, r = K[i + 2] || b, u = clamp((n - a[0]) / (b[0] - a[0]), 0, 1), m1 = K[i - 1] ? (b[c_] - p[c_]) / (b[0] - p[0]) * (b[0] - a[0]) : 0, m2 = K[i + 2] ? (r[c_] - a[c_]) / (r[0] - a[0]) * (b[0] - a[0]) : 0, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * a[c_] + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * b[c_] + (u3 - u2) * m2; };
+    const down = t >= T_.land, sq = down ? Math.sin(clamp((t - T_.land) / .3, 0, 1) * Math.PI) : 0, y = down ? 588 - sq * 11 : at_(d, 2), x = down ? 142 : at_(d, 1), goin = ease((t - T_.pour + .35) / .55), hx = x + goin * 58, hy = y - goin * 34, tilt = down ? 0 : at_(d, 3) + Math.sin(t * 8) * .04 * (1 - d);
+    // 网兜跟在后面：往下掉的时候飘在头顶上，刹住以后荡回脚下
+    const want = d < .10 ? 0 : d < .60 ? 2.5 : 0; q.tv += ((want - q.th) * 34 - q.tv * 6.5) * Math.min(.05, real); q.th += q.tv * Math.min(.05, real); const rp = down ? 1 : S01(.93, 1), kx = mix(x + Math.sin(q.th) * 66, 252, rp), ky = down ? 590 - Math.abs(Math.sin(clamp((t - T_.land - .13) / .25, 0, 1) * Math.PI)) * 7 - (1 - clamp((t - T_.land) / .13, 0, 1)) * 26 : mix(y + Math.cos(q.th) * 66, 564, rp), ka = mix(-q.th, 0, rp);
+    if (!down) { g.strokeStyle = '#8a5a30'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + 14); g.quadraticCurveTo((x + kx) / 2 + 8, (y + ky) / 2 + 10, kx, ky); g.stroke(); }
     // 食材一个个蹦进门
     const each = (T_.pour - T_.open - .45) / Math.max(1, L.length); while (q.n < L.length && t > T_.open + q.n * each) { q.fall.push({f: L[q.n], t: 0, x: W2 + 46, a: rnd(-1, 1)}); play('pop', .55, {rate: step(q.n % 9)}); q.n++; }
     for (const f of q.fall) { f.t += real / .46; const u = clamp(f.t, 0, 1); if (u >= 1) continue; food(f.f, 'shock', mix(f.x, W2, u), mix(600, 562, u) - Math.sin(u * Math.PI) * 74, f.a + u * 5, 1.05 * (1 - .62 * u)); }
-    if (goin < 1) { g.globalAlpha = 1 - clamp((goin - .7) / .3, 0, 1); hero(hx, hy, 0, 1.15 * (1 - .32 * goin), d < 1 ? 1 - d : 0); g.globalAlpha = 1; }
-    if (t < T_.pour + .2) sack(W2 + 52, y + 2, .34, t > T_.open - .25 && q.n < L.length ? -.35 : 0, L);
-    for (const p of q.puff) { p.life -= real * 1.7; p.x += p.vx * real; p.y += p.vy * real; if (p.life > 0 && raw.puff) { g.globalAlpha = p.life * .8; g.drawImage(raw.puff, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); } } g.globalAlpha = 1; g.restore();
-    if (d < .35) { g.globalAlpha = 1 - d / .35; clouds(-160 + d * 900, 8, .9); g.globalAlpha = 1; }
+    if (t < T_.pour + .2) sack(kx, ky, .36, down && t > T_.open - .25 && q.n < L.length ? -.35 : ka, L);
+    const fire = d < .08 ? 1 - d / .08 : down ? 0 : clamp((d - .58) * 9, 0, 1) * (d > .94 ? .75 : 1);
+    if (goin < 1) { g.globalAlpha = 1 - clamp((goin - .7) / .3, 0, 1); hero(hx, hy, tilt, 1.15 * (1 - .32 * goin), fire); g.globalAlpha = 1; }
+    if (fire > .3 && d > .8) q.puff.push({x: 142 + rnd(-10, 10), y: 626, vx: rnd(-170, 170), vy: rnd(-24, 0), r: rnd(6, 13), life: .7});
+    for (const p of q.puff) { p.life -= real * 1.7; p.x += p.vx * real; p.y += p.vy * real; if (p.life > 0 && raw.puff) { g.globalAlpha = p.life * .8; g.drawImage(raw.puff, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); } } g.globalAlpha = 1;
+    if (d < .85) clouds(860 - 1900 * S01(.12, .80), 7, .85 * Math.min(1, d * 6)); g.restore();
   }
   const fade = clamp((t - T_.pour - .2) / .3, 0, 1); if (fade > 0 && !q.done) { g.globalAlpha = 0; }  g.globalAlpha = 1;
   if (t >= T_.end && !q.done) { q.done = true; const p = $('panel'); $('title').classList.remove('logo'); $('title').textContent = '餐厅到了！'; $('text').textContent = '厨房还在装修，食材先放进冰窖。\\n装好以后，就在这里做菜。'; $('go').textContent = '回去挖矿'; $('home').hidden = true; p.classList.add('sheet'); p.hidden = false; $('go').focus({preventScroll: true}); }
@@ -203,3 +251,17 @@ R('    <button id="go">开始</button>\n','    <div id="row"><button id="home" h
 R("#book{width:168px;","#row{display:flex;align-items:center;gap:8px}\n#home{height:62px;padding:0 15px;border:0;border-radius:20px;background:linear-gradient(#8a3a22,#6a2615);color:#fff1d8;font-size:21px;box-shadow:0 4px 8px #5a220850,inset 0 1px 0 #ffffff40}\n#home:hover{filter:brightness(1.08)}\n#home:active{transform:translateY(2px)}\n#home[hidden]{display:none}\n#panel.sheet #home:not([hidden])+#go{width:188px;font-size:27px}\n#book{width:168px;")
 R("$('book').addEventListener('click', () => load.then(openBook));","$('book').addEventListener('click', () => load.then(openBook));\n$('home').addEventListener('click', goHome);")
 R("window.dig = {get book()","document.documentElement.style.setProperty('--btn', 'url(' + ART.bk_btn + ')');\nwindow.dig = {goHome, PG, get trip() { return TR; }, get book()")
+
+# ---- 数完金币：数字砸下来放大、发亮、扫过一道光、震一下 ----
+R("play('cash', 1.1); if (q.record)","play('cash', 1.1); play('thump', .9, {rate: .75}); if (!calm.matches && navigator.vibrate) try { navigator.vibrate([45, 40, 25]); } catch {} if (q.record)"); R("S.shake = 16; q.sagV += 260;","S.shake = 24; q.sagV += 260;")
+i=s.index("    const beat = q.stage === 'done'"); j=s.index("    const vis = q.lines.filter",i)
+s=s[:i]+"""    const n = String(q.shown), dn = q.stage === 'done', u = q.t, slow = calm.matches; SC = cv.width / W;
+    const DW = [...n].reduce((v, c) => v + DIG.w[c], 0) * 74 / DIG.h, full = DW + 66, cap = 372 / full, beat = Math.min(cap, slow ? (dn ? 1.12 : 1) : dn ? 1.14 + (u < .09 ? .62 * ease(u / .09) : .62 * Math.exp(-(u - .09) * 6.5) * Math.cos((u - .09) * 17)) : 1 + .14 * q.p + .03 * Math.sin(S.t * 60)), hot = dn && !slow ? Math.exp(-u * 3.2) : 0;
+    const cw = Math.ceil((full + 40) * SC * 1.5), ch = Math.ceil(124 * SC * 1.5), kk = SC * 1.5; if (numC.width !== cw || numC.height !== ch) { numC.width = cw; numC.height = ch; } else { numG.setTransform(1, 0, 0, 1, 0, 0); numG.clearRect(0, 0, cw, ch); }
+    const keep = g; g = numG; g.setTransform(kk, 0, 0, kk, cw / 2, ch / 2); g.globalCompositeOperation = 'source-over'; coinDraw(-DW / 2 - 14, 0, 33); digits(n, 28, 0, 74);
+    if (dn && !slow) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(255,252,226,${Math.min(.85, hot)})`; g.fillRect(-400, -80, 800, 160); for (const t0 of [.28, 1.9]) { const v = (u - t0) / .55; if (v > 0 && v < 1) { const x = -full / 2 - 60 + (full + 120) * v, b = g.createLinearGradient(x - 34, -12, x + 34, 12); b.addColorStop(0, 'rgba(255,255,244,0)'); b.addColorStop(.5, 'rgba(255,255,244,.95)'); b.addColorStop(1, 'rgba(255,255,244,0)'); g.fillStyle = b; g.fillRect(-400, -80, 800, 160); } } g.globalCompositeOperation = 'source-over'; } g = keep;
+    if (dn) { const a = slow ? .5 : .45 + .55 * hot, r = full * .62 + 60 + 70 * hot, l = g.createRadialGradient(NX, 88, 10, NX, 88, r); l.addColorStop(0, `rgba(255,240,170,${.9 * a})`); l.addColorStop(.5, `rgba(255,214,110,${.42 * a})`); l.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = l; g.fillRect(-20, -30, W + 40, 360); const v = u / .42; if (v < 1 && !slow) { g.strokeStyle = `rgba(255,246,204,${.9 * (1 - v)})`; g.lineWidth = 12 * (1 - v); g.beginPath(); g.ellipse(NX, 88, full * .4 + 170 * ease(v), 34 + 100 * ease(v), 0, 0, 7); g.stroke(); } }
+    const jx = hot > .12 ? Math.sin(u * 95) * 5 * hot : 0; g.save(); g.translate(NX + jx, 88); g.rotate(jx * .006); g.scale(beat, beat); g.drawImage(numC, -cw / kk / 2, -ch / kk / 2, cw / kk, ch / kk); g.restore();
+"""+s[j:]
+R("function drawShow() {","const numC = document.createElement('canvas'), numG = numC.getContext('2d');\nfunction drawShow() {")
+R("if (q.stage === 'done' && q.record) { const k = clamp(q.t / .25, 0, 1);","if (q.stage === 'done' && q.record && q.t > .4) { const k = clamp((q.t - .4) / .25, 0, 1);")

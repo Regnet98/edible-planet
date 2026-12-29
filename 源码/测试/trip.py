@@ -12,10 +12,10 @@ with sync_playwright() as p:
             g.wait_for_timeout(420)
         g.wait_for_function("dig.s.show&&dig.s.show.open",timeout=40000);g.wait_for_timeout(300)
     play();g.screenshot(path='/tmp/x0.png');g.click('#home')
-    for i,t in enumerate((.2,.62,1.15,1.75,2.2,2.75,3.3,3.85,4.6,5.2),1):
+    for i,t in enumerate((.62,1.75,2.6,2.95,3.3,3.7,4.1,4.5,4.9,5.25,6.3,7.3),1):
         g.wait_for_function(f"dig.trip.t>={t}",timeout=30000);g.screenshot(path=f'/tmp/x{i}.png')
-    g.wait_for_function("dig.trip.done",timeout=30000);g.wait_for_timeout(300);g.screenshot(path='/tmp/x11.png');print('到了',g.evaluate("[document.getElementById('title').textContent,document.getElementById('go').textContent]"))
+    g.wait_for_function("dig.trip.done",timeout=30000);g.wait_for_timeout(300);g.screenshot(path='/tmp/x13.png');print('到了',g.evaluate("[document.getElementById('title').textContent,document.getElementById('go').textContent]"))
     play();print('再挖一趟',g.evaluate("[dig.trip,document.getElementById('home').hidden]"));g.click('#home');g.wait_for_timeout(500);g.mouse.click(230,400);g.wait_for_timeout(200);print('点一下跳过',g.evaluate("dig.trip.done"),e);b.close()
-o=Image.new('RGB',(2760,1600))
-for i in range(12):o.paste(Image.open(f'/tmp/x{i}.png').convert('RGB'),(i%6*460,i//6*800))
-o.resize((1840,1067)).save('/tmp/x.png')
+o=Image.new('RGB',(3220,1600))
+for i in range(14):o.paste(Image.open(f'/tmp/x{i}.png').convert('RGB'),(i%7*460,i//7*800))
+o.resize((2100,1043)).save('/tmp/x.png')

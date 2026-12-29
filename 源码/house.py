@@ -16,7 +16,7 @@ def window(s,x,y,w,h,shut=True,box=True,arch=False):
         by=y+h+4; s.add(s.rr(x-5,by,w+10,8,1.5),WD2,5,1.4,s.n(1)*.1); R=s.r
         for i in range(int(w*1.5)): a,b=R.uniform(x-6,x+w+6),by-R.uniform(-1.5,6); s.add(s.ell(a,b,R.uniform(1.6,2.8),R.uniform(1.4,2.2)),['#3d7030','#5a9440','#2f5a26'][R.integers(3)],1.0,1)
         for i in range(int(w*.95)): a,b=R.uniform(x-6,x+w+6),by-R.uniform(-3,8); s.add(s.ell(a,b,R.uniform(1.5,2.5),R.uniform(1.4,2.3)),['#e0301f','#f05a40','#c81c24','#ff8a78'][R.integers(4)],1.6,1.4)
-def house():
+def house(name='tr_house',sign=True):
     s=Scene(360,470,31,2.4); R=s.r
     # 烟囱
     m=s.poly([(236,36),(262,36),(262,120),(236,120)]); s.add(m,'#b0654a',5,1.2,-np.clip(1-np.abs(s.Y/7-np.round(s.Y/7))*7/.8,0,1)*.7,mul=1+s.n(3)*.05,base=0); s.add(s.rr(232,31,34,8,1.5),'#d8c8b0',7,1.5,base=2)
@@ -61,14 +61,16 @@ def house():
         s.add(s.rr(x-1,352,2,8,.5),'#2a1c18',9,.8); l=s.poly([(x-5,360),(x+5,360),(x+3.6,374),(x-3.6,374)]); s.add(l,'#ffcf6a',11,2); s.E+=l[...,None]*hexc('#ffb84a')*.7; s.add(s.poly([(x-6.5,361),(x,354),(x+6.5,361)]),'#2a1c18',13,1.5)
     s.add(s.rr(143,447,74,9,2),'#c0b29c',8,2,s.n(1.4)*.2,base=0)
     # 挂着的扭结面包招牌
-    for a in((280,330,318,330,2.6),(318,330,318,336,2)): B_(*a,h=9,col='#2a1c18')
-    s.add(s.ell(318,352,17,17),WD2,8,3,base=3); s.add(s.ell(318,352,14.4,14.4),'#f6e2b4',1,1.5); p=Image.open('f_pretzel.png').convert('RGBA').resize((round(24*s.q),round(17*s.q)),Image.LANCZOS); a=np.zeros((s.h,s.w,4),np.float32); y0,x0=round(343.5*s.q),round(306*s.q); a[y0:y0+p.height,x0:x0+p.width]=np.asarray(p,np.float32)/255; s.add(a[...,3],a[...,:3],1.4,1)
-    c=s.light(k=.9,reach=20,ao=.075,amb=(.60,.52,.58),sun=(1.12,.92,.70)); s.out(c,'tr_house')
+    if sign:
+     for a in((280,330,318,330,2.6),(318,330,318,336,2)): B_(*a,h=9,col='#2a1c18')
+     s.add(s.ell(318,352,17,17),WD2,8,3,base=3); s.add(s.ell(318,352,14.4,14.4),'#f6e2b4',1,1.5); p=Image.open('f_pretzel.png').convert('RGBA').resize((round(24*s.q),round(17*s.q)),Image.LANCZOS); a=np.zeros((s.h,s.w,4),np.float32); y0,x0=round(343.5*s.q),round(306*s.q); a[y0:y0+p.height,x0:x0+p.width]=np.asarray(p,np.float32)/255; s.add(a[...,3],a[...,:3],1.4,1)
+    c=s.light(k=.9,reach=20,ao=.075,amb=(.60,.52,.58),sun=(1.12,.92,.70)); s.out(c,name)
+    if not sign: return
     # 门板：一扇，另一扇镜像
     s=Scene(28,103,33,2.4); P=[(0,103),(0,23.5)]+[(28-28*math.cos(a),23.5-23.5*math.sin(a)) for a in np.linspace(0,math.pi/2,10)]+[(28,103)]; m=s.poly(P); v=np.abs(s.X/7-np.round(s.X/7))*7; s.add(m,'#7a3018',3,1.5,-np.clip(1-v/.7,0,1)*1.1+.12*np.sin(s.X*3+np.sin(s.Y*.06)*2),mul=1+s.n(1,8)*.06)
     for y in(36,84): s.add(s.rr(0,y,22,4,1.6),'#2a1c18',1.6,1,gloss=.3)
     s.add(s.ell(23.5,62,2.4,2.4),'#e8b84a',3,2,gloss=.9); s.out(s.light(reach=6,amb=(.62,.54,.56),sun=(1.1,.92,.72)),'tr_door')
-def bg():
+def bg(): # 三层：天和远山、小镇和草地（比屏幕宽，远看用）、餐厅；分开画，落下来的时候可以推近
     W,H=400,700; s=Scene(W,H,41); X,Y=s.X,s.Y
     st=[(0,'#1b1740'),(.18,'#332358'),(.36,'#7a4274'),(.50,'#d2705e'),(.62,'#f7a868'),(.74,'#ffd79a'),(1,'#ffe8bc')]; v=np.clip(Y/560,0,1); xs=[a for a,_ in st]; cs=np.array([hexc(c) for _,c in st]); sky=np.stack([np.interp(v,xs,cs[:,i]) for i in range(3)],-1).astype(np.float32)
     sky+=(np.exp(-(((X-70)/230)**2+((Y-430)/120)**2))*.30)[...,None]*np.array([1,.75,.4])
@@ -81,23 +83,31 @@ def bg():
         if snow: k=np.clip((snow+7*np.sin(X*.33)+5*np.sin(X*.71+1)-d)/5,0,1); c=c*(1-k[...,None])+(np.array([1,.90,.86])*(1+.10*lit)[...,None])*k[...,None]
         hz=np.clip((d)/150,0,1)[...,None]*.45; c=c*(1-hz)+hexc('#ffcf9a')*hz; sky=sky*(1-m[...,None])+c*m[...,None]
     ridge(505,170,7,'#8a5a86',34); ridge(520,95,12,'#7c5272'); ridge(560,62,15,'#5a5a5c')
-    base=sky
-    # 草坡、小路、灌木
-    s=Scene(W,H,43); X,Y=s.X,s.Y; top=572-20*np.exp(-((X-200)/150)**2)+4*np.sin(X*.03); m=np.clip((Y-top)*2+.5,0,1); gr=s.n(.8,1.9); s.add(m,'#7f9a45',2,.01,gr*.32+s.n(14)*2,mul=1+gr*.07+s.n(20)*.07,base=0)
-    pw=18+np.clip(Y-575,0,200)*.42; pc=200+10*np.sin((Y-575)*.03); p=np.clip((pw-np.abs(X-pc))/1.5+s.n(2)*.6,0,1)*(Y>574); s.add(p,'#e2c698',-.5,2,s.n(1.2)*.2,mul=1+s.n(5)*.05)
-    for _ in range(34): t=s.r.uniform(0,1)**.8; y=584+t*108; x=200+10*math.sin((y-575)*.03)+s.r.uniform(-.8,.8)*(18+(y-575)*.42); r=2.6+t*5; s.add(s.ell(x,y,r*1.3,r*.8),['#cbb594','#b8a386','#dac8a8'][s.r.integers(3)],2,r*.7,s.n(1)*.1)
-    for x,y,r in((22,574,26),(52,582,17),(372,574,24),(344,584,15)):
-        for _ in range(26): a,d=s.r.uniform(0,6.3),r*math.sqrt(s.r.uniform(0,1)); s.add(s.ell(x+d*math.cos(a),y-r*.3+d*math.sin(a)*.8,r*.26,r*.24),['#3f6a30','#527f3a','#335826'][s.r.integers(3)],4,4,s.n(1)*.3,base=8-d*.1)
-        for _ in range(10): a,d=s.r.uniform(0,6.3),r*.9*math.sqrt(s.r.uniform(0,1)); s.add(s.ell(x+d*math.cos(a),y-r*.3+d*math.sin(a)*.7,2.2,2.2),['#ffe9e0','#f07a6a'][s.r.integers(2)],3,2)
-    for _ in range(120): y=s.r.uniform(590,696); x=s.r.uniform(0,400); 
-    for _ in range(46):
-        y=s.r.uniform(586,694); x=s.r.uniform(0,400)
-        if abs(x-200)>30+(y-575)*.45: s.add(s.ell(x,y,1.8,1.6),['#fff4e0','#ffd34a','#f08a7a'][s.r.integers(3)],2,1.4)
-    c=s.light(k=.8,reach=14,ao=.05,amb=(.58,.50,.56),sun=(1.12,.92,.66)); c=1-np.exp(-c*1.55); c/=1-math.exp(-1.55); hs=Image.open('tr_house.png').convert('RGBA'); hs=hs.resize((round(360*2*.98),round(470*2*.98)),Image.LANCZOS)
-    A=s.A[...,None]; im=base*(1-A)+c*A; im=Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).convert('RGBA'); x0,y0=round((200-180*.98)*2),round((583-452*.98)*2)
-    sh=Image.new('L',im.size); d=ImageDraw.Draw(sh); d.polygon([(96*2,583*2),(316*2,583*2),(400*2,606*2),(170*2,606*2)],fill=120); sh=Image.fromarray(cv2.GaussianBlur(np.asarray(sh),(0,0),9)); im.paste(Image.new('RGBA',im.size,(40,20,40,255)),(0,0),Image.fromarray((np.asarray(sh)*np.asarray(s.A)).astype(np.uint8)))
-    im.alpha_composite(hs,(x0,y0)); a=np.asarray(im.convert('RGB'),np.float32)/255; bl=cv2.GaussianBlur(np.clip(a-.62,0,1),(0,0),16); a=a+bl*.55; Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save('tr_bg.jpg',quality=88)      # 灯和窗户有一圈柔光
+    base=cv2.GaussianBlur(sky,(0,0),.6); a=np.clip(base,0,1); bl=cv2.GaussianBlur(np.clip(a-.62,0,1),(0,0),16); Image.fromarray((np.clip(a+bl*.45,0,1)*255).astype(np.uint8)).save('tr_sky.jpg',quality=88)
+    # 草坡、石头路、灌木。宽 1000，正中还是 200
+    OX=300; W,H,Y0=1000,330,540; s=Scene(W,H,43); X=s.X-OX; Y=s.Y+Y0; top=572-20*np.exp(-((X-200)/150)**2)+4*np.sin(X*.03)-10*np.clip((np.abs(X-200)-180)/300,0,1)+5*np.sin(X*.013+1); m=np.clip((Y-top)*2+.5,0,1); gr=s.n(.8,1.9); s.add(m,'#7f9a45',2,.01,gr*.32+s.n(14)*2,mul=1+gr*.07+s.n(20)*.07,base=0); ell=lambda x,y,a,b:s.ell(x+OX,y-Y0,a,b)
+    pw=18+np.clip(Y-575,0,300)*.42; pc=200+10*np.sin((Y-575)*.03); p=np.clip((pw-np.abs(X-pc))/1.5+s.n(2)*.6,0,1)*(Y>574)
+    for sx in(1,-1): c2=612+.00009*(X-200)**2+5*np.sin(X*.02); p=np.maximum(p,np.clip((8.5-np.abs(Y-c2-14))/1.5+s.n(2)*.6,0,1)*(sx*(X-200)>20))   # 通到两边邻居家的横路
+    s.add(p,'#e2c698',-.5,2,s.n(1.2)*.2,mul=1+s.n(5)*.05)
+    for _ in range(90): t=s.r.uniform(0,1)**.8; y=584+t*270; x=200+10*math.sin((y-575)*.03)+s.r.uniform(-.8,.8)*(18+(y-575)*.42); r=2.6+min(t*12,6); s.add(ell(x,y,r*1.3,r*.8),['#cbb594','#b8a386','#dac8a8'][s.r.integers(3)],2,r*.7,s.n(1)*.1)
+    for x,y,r in((22,574,26),(52,582,17),(372,574,24),(344,584,15),(-40,578,20),(442,578,22),(-236,580,24),(640,580,26),(-275,590,16),(676,590,18)):
+        for _ in range(26): a,d=s.r.uniform(0,6.3),r*math.sqrt(s.r.uniform(0,1)); s.add(ell(x+d*math.cos(a),y-r*.3+d*math.sin(a)*.8,r*.26,r*.24),['#3f6a30','#527f3a','#335826'][s.r.integers(3)],4,4,s.n(1)*.3,base=8-d*.1)
+        for _ in range(10): a,d=s.r.uniform(0,6.3),r*.9*math.sqrt(s.r.uniform(0,1)); s.add(ell(x+d*math.cos(a),y-r*.3+d*math.sin(a)*.7,2.2,2.2),['#ffe9e0','#f07a6a'][s.r.integers(2)],3,2)
+    for _ in range(210):
+        y=s.r.uniform(586,850); x=s.r.uniform(-290,690)
+        if abs(x-200)>30+(y-575)*.45: s.add(ell(x,y,1.8,1.6),['#fff4e0','#ffd34a','#f08a7a'][s.r.integers(3)],2,1.4)
+    c=s.light(k=.8,reach=14,ao=.05,amb=(.58,.50,.56),sun=(1.12,.92,.66)); c=1-np.exp(-c*1.55); c/=1-math.exp(-1.55); im=Image.new('RGBA',(W*2,(H+240)*2)); g_=Image.fromarray((np.clip(np.dstack([c,s.A]),0,1)*255).astype(np.uint8)); up=240
+    def put(h_,cx,base,k,flip=0,tone=None):
+        q=h_.transpose(Image.FLIP_LEFT_RIGHT) if flip else h_
+        if tone is not None: a=np.asarray(q,np.float32)/255; l=a[...,:3]; red=np.clip((l[...,0]-l[...,1]-.12)*4,0,1)*(l[...,0]<.93); L=l.mean(-1,keepdims=True); l=l*(1-red[...,None])+np.clip(L*1.75*np.array(tone),0,1)*red[...,None]; q=Image.fromarray((np.dstack([l,a[...,3]])*255).astype(np.uint8))
+        q=q.resize((round(360*2*k),round(470*2*k)),Image.LANCZOS); im.alpha_composite(q,(round((cx+OX-180*k)*2),round((base-Y0+up-452*k)*2)))
+    im.alpha_composite(g_,(0,up*2)); nb=Image.open('tr_near.png').convert('RGBA'); put(nb,-110,586,.60,1,(.62,.60,.72)); put(nb,518,585,.66,0,(.80,.62,.36)); put(nb,-222,584,.46,0,(.98,.52,.36)); put(nb,632,583,.44,1,(.50,.66,.66))
+    im.save('/tmp/fore0.png'); hs=Image.open('tr_house.png').convert('RGBA'); hs=hs.resize((round(360*2*.98),round(470*2*.98)),Image.LANCZOS)
+    # 餐厅的影子落在草上
+    sh=Image.new('L',im.size); d=ImageDraw.Draw(sh); U=lambda x,y:((x+OX)*2,(y-Y0+up)*2); d.polygon([U(96,583),U(316,583),U(400,606),U(170,606)],fill=120); sh=cv2.GaussianBlur(np.asarray(sh),(0,0),9); im.paste(Image.new('RGBA',im.size,(40,20,40,255)),(0,0),Image.fromarray((sh.astype(np.float32)*np.asarray(im)[...,3]/255).astype(np.uint8)))
+    bot=np.asarray(im).copy(); a=bot.astype(np.float32)/255; bl=cv2.GaussianBlur(np.clip(a[...,:3]-.62,0,1)*a[...,3:],(0,0),12); a[...,:3]=np.clip(a[...,:3]+bl*.4,0,1); Image.fromarray((a*255).astype(np.uint8)).save('tr_land.png')
+    a=np.asarray(hs,np.float32)/255; bl=cv2.GaussianBlur(np.clip(a[...,:3]-.62,0,1)*a[...,3:],(0,0),16); a[...,:3]=np.clip(a[...,:3]+bl*.55,0,1); Image.fromarray((a*255).astype(np.uint8)).save('tr_home.png')
 if __name__=='__main__':
     import sys
-    if 'b' not in sys.argv[1:]: house()
-    bg(); a=Image.open('tr_house.png'); o=Image.new('RGB',(1700,1128),'#caa'); o.paste(Image.open('tr_bg.jpg').resize((640,1120)),(0,4)); o.paste(a,(690,0),a); d=Image.open('tr_door.png'); o.paste(d,(1580,20),d); g_=Image.open('bk_globe.png').resize((300,320)); o.paste(g_,(1400,780),g_); o.save('/tmp/ho.png')
+    if 'b' not in sys.argv[1:]: house(); house('tr_near',False)
+    bg(); o=Image.new('RGBA',(1000,1700)); o.paste(Image.open('tr_sky.jpg').resize((1000,1750)),(0,0)); l=Image.open('tr_land.png'); l=l.resize((l.width//2,l.height//2)); h_=Image.open('tr_home.png'); h_=h_.resize((h_.width//2,h_.height//2)); o.alpha_composite(l,(0,820)); o.alpha_composite(h_,(300+round(200-180*.98),820+240+round(583-540-452*.98))); o.convert('RGB').save('/tmp/ho.png')

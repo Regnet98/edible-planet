@@ -2,14 +2,31 @@
 from soft import *
 import sys
 PW,PH=330,590
+G2=lambda k:B(k,1.2)
 def cover():
     s=Scene(PW+24,PH+24,3); f=fibre(s,int(9000),seed=8); m=s.rr(4,4,PW+14,PH+14,11); base=hexc('#85241f')
     mul=1+f*.085+s.n(26)*.028+s.n(.5)*.022; s.add(m,base,7,2.4,f*.12+s.n(.6)*.035,mul=mul)
     for x,r,d in((22,3.2,1.5),(37,1.8,.8)): k=np.exp(-((s.X-x)/r)**2)*m; s.H-=k*d; s.C*=(1-k*.20)[...,None]      # 书脊旁边的折痕
     # 一枚大金币镶在正中：先压一圈凹槽，再把金币放进去
     cx,cy,R0=PW/2+22,PH/2-6,96; d=np.hypot(s.X-cx,s.Y-cy); s.H-=np.clip((R0+7-d)/3,0,1)*3.2; rim=np.exp(-((d-R0-11)/2.6)**2); s.H+=rim*1.8; s.C*=(1-np.exp(-((d-R0-3)/3.2)**2)*.35)[...,None]
-    e=np.minimum.reduce([s.X-4,PW+18-s.X,s.Y-4,PH+18-s.Y]); cr=np.minimum(np.hypot(s.X-PW-18,s.Y-4),np.hypot(s.X-PW-18,s.Y-PH-18)); wear=np.clip(1-e/2.4,0,1)*np.clip(s.n(1.3)*.45+.12,0,1)+np.clip(1-cr/30,0,1)*np.clip(s.n(.8)*.8-.1,0,1); wear=np.clip(wear,0,1)*m*.62*(s.X>30); s.C=s.C*(1-wear[...,None])+hexc('#f3d8b4')*wear[...,None]   # 边角磨白
-    c=s.light(reach=6,ao=.05); g=np.clip(1.10-.30*np.hypot((s.X-90)/420,(s.Y-80)/560)**1.3,.6,1.2); s.out(c*g[...,None]*1.06,'bk_cover'); im=Image.open('bk_cover.png'); co=Image.open('u_coin.png').convert('RGBA').resize((round(R0*2.10*s.q),)*2,Image.LANCZOS); x0,y0=round((cx-R0*1.05)*s.q),round((cy-R0*1.05)*s.q); sh=np.zeros((s.h,s.w),np.float32); sh[y0:y0+co.height,x0:x0+co.width]=np.asarray(co)[...,3]/255; sh=B(np.roll(sh,(int(4*s.q),int(4*s.q)),(0,1)),4*s.q)*.55; dk=Image.new('RGBA',im.size,(40,6,4,255)); dk.putalpha(Image.fromarray((sh*np.asarray(im)[...,3]).astype(np.uint8))); im.alpha_composite(dk); im.alpha_composite(co,(x0,y0)); a=np.asarray(im,np.float32)/255; gl=np.exp(-(((s.X-cx+36)/60)**2+((s.Y-cy+44)/50)**2))*(d<R0)*.22; a[...,:3]+=gl[...,None]*np.array([1,.95,.75]); Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save('bk_cover.png',optimize=True)
+    # 用了很多年：整体褪色发暗、手摸的油印、折痕、划痕、四角磨到露出纸板
+    X,Y=s.X,s.Y; e=np.minimum.reduce([X-4,PW+18-X,Y-4,PH+18-Y]); mix=lambda k,col:s.C*(1-k[...,None])+hexc(col)*k[...,None]
+    fade=np.clip(.30+.26*s.n(60)+.16*s.n(14),0,.62)*m; s.C=mix(fade*.55,'#a8563f'); dirt=np.clip(.55*np.exp(-np.maximum(e,0)/20)+.13*s.n(34)+.10*s.n(6),0,.7)*m; s.C=mix(dirt*.62,'#3a150e')
+    def crease(P,w,dep,wear): # 折痕：凹下去一条，棱上磨白
+        P=np.array(P,float); D=np.full_like(X,99.); 
+        for (x0,y0),(x1,y1) in zip(P,P[1:]): u=np.clip(((X-x0)*(x1-x0)+(Y-y0)*(y1-y0))/((x1-x0)**2+(y1-y0)**2),0,1); D=np.minimum(D,np.hypot(X-x0-u*(x1-x0),Y-y0-u*(y1-y0)))
+        s.H-=np.exp(-(D/w)**2)*dep*m; k=np.exp(-(D/(w*.62))**2)*np.clip(.35+.55*nz,0,1)*wear*m; s.C=mix(k,'#e2b795')
+    nz=s.n(1.1)
+    def wob(x0,y0,x1,y1,a,n=14): t=np.linspace(0,1,n); q=np.cumsum(s.r.standard_normal(n)); q=q-q[0]-t*(q[-1]-q[0]); L=math.hypot(x1-x0,y1-y0); return [(x0+(x1-x0)*u-(y1-y0)/L*v*a,y0+(y1-y0)*u+(x1-x0)/L*v*a) for u,v in zip(t,q)]
+    crease(wob(262,6,346,96,1.6),1.5,1.7,.85); crease(wob(296,6,346,58,1.2),1.0,.9,.55); crease(wob(4,520,96,608,1.6),1.4,1.5,.75); crease(wob(56,478,232,500,1.8),.9,.7,.34); crease(wob(300,430,346,412,1.4),1.0,.9,.5); crease(wob(60,128,150,112,1.3),.8,.5,.28)
+    for i in range(24): # 细划痕
+        x,y,t,l=s.r.uniform(48,340),s.r.uniform(12,600),s.r.normal(.7,.55),s.r.uniform(8,46); u=(X-x)*math.cos(t)+(Y-y)*math.sin(t); v=-(X-x)*math.sin(t)+(Y-y)*math.cos(t)-(u/l)**2*s.r.uniform(-3,3); k=np.exp(-(v/.42)**2)*np.clip((l/2-np.abs(u))/5,0,1)*m; s.H-=k*.35; s.C=mix(k*s.r.uniform(.12,.42),'#e8bd98')
+    for x,y,r,a in((92,176,33,.30),(276,505,25,.26),(120,470,12,.34),(300,170,9,.30),(148,520,6,.34)): # 油渍和肉汁印
+        d=np.hypot(X-x,Y-y)+s.n(7)*1.7; k=np.clip((r-d)/2.4,0,1)*a*.55+np.exp(-((d-r+1.4)/1.5)**2)*a*.75; s.C=mix(np.clip(k,0,1)*m,'#3d120b')
+    # 边和角：表面的纸磨掉了，露出里面一层层的纸板
+    cr=np.minimum.reduce([np.hypot(X-PW-18,Y-4),np.hypot(X-PW-18,Y-PH-18),np.hypot(X-4,Y-4)*1.25,np.hypot(X-4,Y-PH-18)*1.15]); w1,w2,w3=s.n(4),s.n(1.4),s.n(.6); bite=(4.2-e)/3.2+(30-cr)/15*(cr<44)+w1*.55+w2*.42+w3*.16-.62; sp=np.exp(-((X-22)/3.6)**2)*(w1*.9+w2*.5+.05)*1.1+np.exp(-((X-6)/4)**2)*(.35+w1*.7+w2*.4); bite=np.maximum(bite,sp-.55)
+    k=np.clip(bite*3,0,1)*m; edge=np.exp(-((bite-.0)/.16)**2)*m; s.H-=G2(k)*1.5; bd=np.stack([hexc('#cda884')*(1+.05*w2+.05*w3+f*.05-.16*np.clip(1.4-e/3,0,1))]*1,0)[0] if False else (hexc('#c9a27c')[None,None]*(1+.055*w2+.05*w3+f*.06-.10*(np.sin(cr*1.5)>.2)*(cr<26))[...,None]); s.C=s.C*(1-k[...,None])+bd*k[...,None]; s.C=mix(edge*.5,'#e9c9a6')
+    c=s.light(reach=6,ao=.05); g=np.clip(1.10-.30*np.hypot((s.X-90)/420,(s.Y-80)/560)**1.3,.6,1.2); s.out(c*g[...,None]*1.04,'bk_cover')
     # 摊开时的内壳：同样的卡纸，没有字
     s=Scene(PW+24,PH+24,4); f=fibre(s,9000,seed=9); m=s.rr(4,4,PW+14,PH+14,11); s.add(m,base,7,2.4,f*.16,mul=1+f*.085+s.n(26)*.03); c=s.light(reach=6,ao=.05); s.out(c,'bk_shell')
 def paper():
