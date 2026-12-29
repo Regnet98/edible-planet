@@ -3,7 +3,7 @@ from PIL import Image
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']);pg=b.new_page(viewport={'width':460,'height':800});e=[]
     pg.on('pageerror',lambda x:e.append(str(x)))
-    pg.goto('file:///'+__import__('os').path.abspath('game.html').replace(chr(92),'/')+'');pg.evaluate("localStorage.setItem('dig-v2',JSON.stringify({seen:['豌豆','培根','纽伦堡香肠','图林根香肠'],best:50}))");pg.reload();pg.wait_for_timeout(2200)
+    pg.goto('file:///'+__import__('os').path.abspath('game.html').replace(chr(92),'/')+'');pg.evaluate("localStorage.setItem(dig.KEY,JSON.stringify({seen:['豌豆','培根','纽伦堡香肠','图林根香肠'],best:50}))");pg.reload();pg.wait_for_timeout(2200)
     n=[0]
     def shot(): pg.screenshot(path=f's{n[0]}.png');n[0]+=1
     # 害怕的表情

@@ -16,7 +16,7 @@ s=s[:i]+"""  const sum = S.coins, record = sum > save.best && sum > 0;
   $('title').textContent = sum ? record ? '新纪录！' : '收工！' : '空手而归';
   $('text').textContent = [
     '最深 ' + Math.min(MAX_M, Math.round(S.deepest / M)) + ' 米' + (S.missed ? '，漏掉 ' + S.missed + ' 个' : '') + (S.bestNet > 1 ? '，最大一网 ' + S.bestNet + ' 个' : ''),
-    (record ? '' : '最好成绩 ' + save.best + '，') + '图鉴 ' + save.seen.length + ' / ' + (FOODS.length + 1)
+    (record ? '' : '最好成绩 ' + save.best + '，') + '图鉴 ' + save.seen.length + ' / ' + ALL.length
   ].join('\\n');
   $('go').textContent = '再来一次';"""+s[j:]
 # 声音
@@ -37,7 +37,10 @@ const clink = (vol, rate = 1) => play('coin' + Math.floor(Math.random() * 5), vo
 
 let S;                                     // 这一趟的全部状态""")
 # 演出本体
-R("function update(dt) {","""const LINE = {豌豆: '什么都盯着看', 培根: '没骨头，随便吧', 纽伦堡香肠: '小，但不服', 图林根香肠: '大，更不服', 扭结面包: '抱着胳膊生气', 肉排: '拿柠檬当眼罩', 黑森林蛋糕: '看不起你', 巨型猪肘: '不好惹'};
+R("function update(dt) {","""const openAt = q => q.nr > 2 && q.rev !== BOSS ? .55 : OPEN;   // 头两个慢慢揭晓，后面的利索一点
+const LINE = {豌豆: '什么都盯着看', 培根: '没骨头，随便吧', 纽伦堡香肠: '小，但不服', 图林根香肠: '大，更不服', 扭结面包: '抱着胳膊生气', 肉排: '拿柠檬当眼罩', 黑森林蛋糕: '看不起你', 巨型猪肘: '不好惹',
+  黄豌豆: '晒黄的，还在盯', 粉培根: '刚做完美容', 慕尼黑白香肠: '过了中午就不见人', 血肠: '看着凶，其实很甜', 巧克力扭结: '甜的，也还是生气', 辣味肉排: '别舔，会后悔', 草莓蛋糕: '粉的，更看不起你',
+  加长培根: '多扭了一下', 加长纽伦堡: '终于不矮了', 加长图林根: '转身要半分钟', 双层蛋糕: '站得高，看不起得更远'};
 const NX = W / 2, NY = 236, NRX = 132, NRY = 232, OPEN = 1.05;   // 网兜口的位置和大小；黑影转亮的时刻
 const to = stage => { S.show.stage = stage; S.show.t = 0; };
 function toss(f) {
@@ -54,17 +57,17 @@ function showStep(dt) {
   }
   if (q.stage === 'drop' && (q.next -= dt) <= 0) {
     const f = q.items[q.i];
-    if (f && S.hide.has(f.n)) { q.rev = f; S.pops = []; to('reveal'); play('roll', .95); }
+    if (f && S.hide.has(f.n)) { q.rev = f; q.nr = (q.nr || 0) + 1; S.pops = []; to('reveal'); play('roll', .95, {from: OPEN - openAt(q)}); }
     else if (f) { toss(f); q.next = q.hurry ? .07 : clamp(2.5 / q.items.length, .11, .28); }
     else if (q.next < -.45 && q.body.every(b => b.landed) || q.next < -2) { to('count'); q.D = clamp(1.1 + q.total / 900, 1.2, 2.2); q.pour = play('pour', 1, {from: 2.3 - q.D}); }
   }
   if (q.stage === 'reveal') {
-    if (S.hide.has(q.rev.n) && q.t >= OPEN) {
+    if (S.hide.has(q.rev.n) && q.t >= openAt(q)) {
       S.hide.delete(q.rev.n); play(q.rev === BOSS ? 'tadaBig' : 'tada', 1); S.shake = q.rev === BOSS ? 22 : 13; q.party = Array.from({length: 46}, () => ({x: NX, y: 300, vx: rnd(-420, 420), vy: rnd(-560, 120), c: ['#fff1dc', '#e2463a', '#f2a48c', '#fff1dc', '#ffc85a'][Math.floor(rnd(0, 5))], s: rnd(4, 9), a: rnd(0, 6)}));
     }
     for (const c of q.party || []) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += 7 * dt; c.vx *= .995; }
-    if (q.t > (q.rev === BOSS ? 4.6 : 3.4) || q.skip && q.t > OPEN + .35) { toss(q.rev); q.next = .45; q.party = null; to('drop'); }
-    q.skip = q.skip && q.t < OPEN + .35 && q.t > OPEN ? true : false;
+    if (q.t > (q.rev === BOSS ? 4.6 : openAt(q) < 1 ? 2.1 : 3.4) || q.skip && q.t > openAt(q) + .35) { toss(q.rev); q.next = .45; q.party = null; to('drop'); }
+    q.skip = q.skip && q.t < openAt(q) + .35 && q.t > openAt(q) ? true : false;
   }
   if (q.stage === 'count') {
     q.p = clamp(q.t / q.D, 0, 1); if (q.hurry2) q.p = 1;
@@ -99,7 +102,7 @@ function showStep(dt) {
 }
 function tapShow() {                       // 点一下加快，不想等的人不用等
   const q = S.show; if (!q) return;
-  if (q.stage === 'reveal') { if (q.t > OPEN) q.skip = true; } else if (q.stage === 'drop' || q.stage === 'net') q.hurry = true; else if (q.stage === 'count' && q.t > .2) q.hurry2 = true;
+  if (q.stage === 'reveal') { if (q.t > openAt(q)) q.skip = true; } else if (q.stage === 'drop' || q.stage === 'net') q.hurry = true; else if (q.stage === 'count' && q.t > .2) q.hurry2 = true;
 }
 cv.addEventListener('pointerdown', () => { if (S.mode === 'end') tapShow(); });
 addEventListener('keydown', e => { if (S.mode === 'end' && $('panel').hidden && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tapShow(); } });
@@ -133,19 +136,19 @@ function drawShow() {
   if (q.stage === 'reveal') drawReveal(q);
 }
 function drawReveal(q) {
-  const f = q.rev, boss = f === BOSS, lit = q.t >= OPEN, u = q.t - OPEN, inn = clamp(q.t / .25, 0, 1), cy = 312;
+  const f = q.rev, boss = f === BOSS, lit = q.t >= openAt(q), u = q.t - openAt(q), inn = clamp(q.t / .25, 0, 1), cy = 312;
   g.globalAlpha = inn; g.fillStyle = 'rgba(44,12,28,.93)'; g.fillRect(-30, -30, W + 60, H + 60);
   g.save(); g.translate(NX, cy); g.rotate(calm.matches ? 0 : S.t * .35);   // 背后的光芒
   for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = lit ? i % 2 ? 'rgba(226,70,58,.30)' : 'rgba(226,70,58,.12)' : 'rgba(190,120,150,.10)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -520); g.lineTo(62, -520); g.fill(); }
   g.restore(); const glow = g.createRadialGradient(NX, cy, 20, NX, cy, 210); glow.addColorStop(0, lit ? 'rgba(255,214,176,.85)' : 'rgba(255,214,190,.28)'); glow.addColorStop(1, 'rgba(226,90,70,0)'); g.fillStyle = glow; g.fillRect(-20, cy - 230, W + 40, 460);
-  const b = SPR[f.s + '-idle'], fit = Math.min(262 / b[4], 262 / b[5]) / f.k, mx = b[2] + b[4] / 2, my = b[3] + b[5] / 2, grow = lit ? 1 + .38 * Math.exp(-u * 5) * Math.cos(u * 15) : .55 + .3 * (q.t / OPEN), jit = lit || calm.matches ? 0 : Math.sin(q.t * 70) * 5 * (q.t / OPEN) ** 2, z = fit * grow;
+  const b = SPR[f.s + '-idle'], fit = Math.min(262 / b[4], 262 / b[5]) / f.k, mx = b[2] + b[4] / 2, my = b[3] + b[5] / 2, grow = lit ? 1 + .38 * Math.exp(-u * 5) * Math.cos(u * 15) : .55 + .3 * (q.t / openAt(q)), jit = lit || calm.matches ? 0 : Math.sin(q.t * 70) * 5 * (q.t / openAt(q)) ** 2, z = fit * grow;
   food(f, 'idle', NX - mx * f.k * z + jit, cy - my * f.k * z + (lit && !calm.matches ? Math.sin(u * 2.6) * 5 : 0), 0, z);
   if (lit) {
     for (const c of q.party || []) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.fillStyle = c.c; g.fillRect(-c.s / 2, -c.s / 3, c.s, c.s * .66); g.restore(); }
     const k = clamp(u / .22, 0, 1), s = 1.7 - .7 * k; g.globalAlpha = k;
     g.save(); g.translate(NX, 92); g.scale(s, s); pic(boss ? 'u_t_boss' : 'u_t_new', 0, 0, boss ? 92 : 88); g.restore();
     label(f.n, NX, 508, 46, '#fff6e6', 'rgba(30,6,16,.7)'); label(LINE[f.n], NX, 554, 21, '#f3cfc0', 'rgba(30,6,16,.7)');
-    const have = [...FOODS, BOSS].filter(known).length; label('图鉴 ' + have + ' / ' + (FOODS.length + 1), NX, 592, 17, '#d9a3a0', 'rgba(30,6,16,.7)');
+    const have = ALL.filter(n => known({n})).length; label('图鉴 ' + have + ' / ' + ALL.length, NX, 592, 17, '#d9a3a0', 'rgba(30,6,16,.7)');
     if (u > 1) { g.globalAlpha = .55 + .4 * Math.sin(u * 5); label('点一下继续', NX, 652, 16, '#fff6e6', 'rgba(30,6,16,.7)'); }
     g.globalAlpha = clamp(1 - u / .3, 0, 1); g.fillStyle = '#fffdf2'; g.fillRect(-30, -30, W + 60, H + 60);   // 亮相那一下的闪光
   } else label('……这是？', NX, 506, 27, '#f0c9d4', 'rgba(30,6,16,.7)');

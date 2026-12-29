@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda x:e.append(str(x)))
     U='file:///'+__import__('os').path.abspath('game.html').replace(chr(92),'/')+'';pg.goto(U);pg.wait_for_timeout(2000)
     pg.click('#go');pg.evaluate("dig.s.y=1500");pg.evaluate(SET,1500);pg.wait_for_timeout(330);pg.screenshot(path='w0.png')
-    pg.evaluate("localStorage.setItem('dig-v2',JSON.stringify({seen:%s,best:0}))"%ALL);pg.reload();pg.wait_for_timeout(2000)
+    pg.evaluate("localStorage.setItem(dig.KEY,JSON.stringify({seen:%s,best:0}))"%ALL);pg.reload();pg.wait_for_timeout(2000)
     pg.click('#go');pg.evaluate(SET,1500);pg.wait_for_timeout(330);pg.screenshot(path='w1.png')
     # 12 节尾巴，左右猛甩
     pg.evaluate("""()=>{const s=dig.s,F=[...new Set(s.things.filter(t=>t.f).map(t=>t.f))].filter(f=>f.s!=='knuckle');s.things=[];s.mode='up';s.y=3000;for(let i=0;i<12;i++)s.tail.unshift({f:F[i%7],x:s.x,y:s.y+30,tilt:0,safe:1,pop:0});

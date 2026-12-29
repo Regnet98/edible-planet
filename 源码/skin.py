@@ -84,3 +84,8 @@ for m in sorted(glob.glob('fonts/smiley-sans/files/*.woff2'),key=lambda f:('lati
     faces+=f"@font-face{{font-family:StarCN;font-weight:100 900;src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');unicode-range:{','.join('U+%X'%ord(c) for c in w)}}}\n"
 R('/*FONT*/',faces); print('字体',len(faces)//1024,'KB 缺字',''.join(sorted(c for c in miss if ord(c)>127)))
 s=s.replace('按住划一网，一个不漏有奖励','一网兜住，不漏有奖').replace("'#ff5a00'","'#e2463a'")
+# 每出一个新版本，存档都换一个名字：图鉴清零，从全黑开始
+import hashlib; KEY='dig-'+hashlib.sha1(s.encode()).hexdigest()[:8]
+R("let save = {seen: [], best: 0};","const KEY = '"+KEY+"';\nlet save = {seen: [], best: 0};")
+R("'dig-v2'","KEY",2)
+R("const store = () =>","try { for (const k of Object.keys(localStorage)) if (k.startsWith('dig-') && k !== KEY) localStorage.removeItem(k); } catch {}   // 旧版本的存档不要了\nconst store = () =>")

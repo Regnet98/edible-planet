@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda x:e.append(str(x)));pg.on('console',lambda m:m.type=='error' and e.append(m.text))
     U='file:///'+__import__('os').path.abspath('game.html').replace(chr(92),'/')+''
     pg.goto(U);pg.wait_for_timeout(2500);pg.click('#go');pg.wait_for_timeout(2600);pg.screenshot(path='z0.png')
-    pg.evaluate("localStorage.setItem('dig-v2',JSON.stringify({seen:%s,best:0}))"%ALL);pg.reload();pg.wait_for_timeout(2500)
+    pg.evaluate("localStorage.setItem(dig.KEY,JSON.stringify({seen:%s,best:0}))"%ALL);pg.reload();pg.wait_for_timeout(2500)
     pg.click('#go');pg.wait_for_timeout(200);pg.evaluate(BOT)
     pg.evaluate("""()=>{const s=dig.s,T=s.things,n=T.find(t=>t.f&&t.f.s==='nur').f,u=T.find(t=>t.f&&t.f.s==='thu').f;s.y=760;s.things=T.filter(t=>t.hard||Math.abs(t.y-1100)>90&&Math.abs(t.y-2900)>300);s.things.push({f:n,x:290,x0:290,y:1090,w:40,h:20,move:0,ph:0},{f:u,x:350,x0:350,y:1110,w:66,h:26,move:0,ph:0})}""")
     pg.wait_for_timeout(500);pg.screenshot(path='z1.png')
