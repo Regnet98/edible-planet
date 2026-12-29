@@ -18,7 +18,7 @@ P=dict(新手=dict(react=.30,lag=.24,look=300,noise=26,margin=20,lapse=.16),熟�
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_page();e=[];g.on('pageerror',lambda x:e.append(str(x)));g.goto('file:///'+__import__('os').path.abspath('game.html').replace(chr(92),'/')+'');g.wait_for_timeout(2500)
     for k,v in P.items():
-        r=g.evaluate(JS,{**v,'n':40,'seen':['豌豆','培根'] if k=='新手' else ['豌豆','培根','纽伦堡香肠','图林根香肠','扭结面包','肉排','黑森林蛋糕'],'deep':0 if k=='新手' else 300})
+        r=g.evaluate(JS,{**v,'n':40,'seen':['豌豆','培根'] if k=='新手' else ['豌豆','培根','纽伦堡香肠','图林根香肠','扭结面包','肉排','黑森林蛋糕','巨型猪肘'],'deep':0 if k=='新手' else 300})
         for i,n in enumerate(('时长秒','深度米','食材','波')): a=sorted(x[i] for x in r); print(k,n,'一成',round(a[4]),'中位',round(a[20]),'九成',round(a[36]),end=' | ')
         print();from collections import Counter;print('  撞到',Counter((x[4][3] or ['?'])[0] for x in r if x[4]).most_common(), [x[4] for x in r if x[4]][:5])
     print(e[:3]);b.close()

@@ -2,7 +2,6 @@
 import moods as MD
 SPB={}
 for n,(im,box,f,q) in F.CAST.items():
-    if n=='knuckle': continue
     ART[n+'_c']=uri(small(im+'_c')); SPB[n+'_c']=dict(a=n+'_c',box=box,d=[0,0])
     if n=='schnitzel':
         for st,L in dict(sleep=[(-27,-14,.84,14),(30,-16,.84,40)],shock=[(66,-56,.8,14)],idle=[(32,-20,1.02,14)]).items():
@@ -30,7 +29,7 @@ R("const load = (async () => {","""async function cook(key, art) {
 }
 const load = (async () => {""")
 R("function sprite(key, x, y, k","""// 皮肤：c 换颜色、l 加长，各算一个新物种，有自己的名字，没抓过就是黑影
-const SKINS = {pea_c: '黄豌豆', bacon_c: '粉培根', nur_c: '慕尼黑白香肠', thu_c: '血肠', pretzel_c: '巧克力扭结', schnitzel_c: '辣味肉排', cake_c: '草莓蛋糕', bacon_l: '加长培根', nur_l: '加长纽伦堡', thu_l: '加长图林根', cake_l: '双层蛋糕'};
+const SKINS = {pea_c: '黄豌豆', bacon_c: '粉培根', nur_c: '慕尼黑白香肠', thu_c: '血肠', pretzel_c: '巧克力扭结', schnitzel_c: '辣味肉排', cake_c: '草莓蛋糕', bacon_l: '加长培根', nur_l: '加长纽伦堡', thu_l: '加长图林根', cake_l: '双层蛋糕', knuckle_c: '黄金猪肘'};
 const ALL = [...FOODS, BOSS].map(f => f.n).concat(Object.values(SKINS));   // 图鉴
 // 表情：墨镜、花痴、委屈、暴躁，随机出现，不算新物种
 const SKIN = .18, MOOD = .13, MOODS = ['cool', 'love', 'cry', 'mad'], made = new Map();

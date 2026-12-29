@@ -21,6 +21,7 @@ def colours():
         if 280<ar<1900 and ar>.42*(np.ptp(yy)+1)*(np.ptp(xx)+1) and max(np.ptp(yy),np.ptp(xx))<1.9*min(np.ptp(yy),np.ptp(xx)): q=G((lb==i).astype(np.float32),1)[...,None]; a[...,:3]=a[...,:3]*(1-q)+o[...,:3]*pal[i%4]*q
     put_('f_pretzel_c',a[...,:3],a[...,3])                                                                                                  # 糖针
     tint('f_schnitzel','f_schnitzel_c',[(0,'#3a0604'),(.25,'#8e1c0c'),(.45,'#d43c14'),(.62,'#f46a24'),(.8,'#ffae5a'),(1,'#fff0c0')])     # 辣味肉排
+    a=img('f_knuckle'); bone=lambda c:np.clip((.34-sat(c))/.1,0,1)*np.clip((c.mean(-1)-.5)/.1,0,1); tint('f_knuckle','f_knuckle_c',[(0,'#4a2404'),(.18,'#9a5a08'),(.36,'#dc9a14'),(.55,'#ffcf3a'),(.78,'#fff0a0'),(1,'#fffdf0')],bone)   # 黄金猪肘
     a=img('f_cake'); c=a[...,:3]; H=c.shape[0]; w=np.clip((.42-sat(c))/.1,0,1)*np.clip((c.mean(-1)-.55)/.12,0,1); w=G(w,1); y=np.arange(H)[:,None]; l=c@np.array([.3,.55,.15]); n=ramp(l,[(0,'#7a2038'),(.45,'#d8567c'),(.68,'#f78fae'),(.85,'#ffc3d2'),(1,'#fff4f4')]); put_('f_cake_c',c*(1-w[...,None])+n*w[...,None],a[...,3])   # 草莓奶油
 def nur_long():
     s=Pan(-162,-52,78,50,21); X,Y=s.X,s.Y

@@ -44,6 +44,7 @@ python game.py
 - `show.py`：结算演出
 - `skin.py`：字体、按钮、数字、挥网、声音
 - `faces.py`：表情
+- `zones.py`：深处带颗粒的土豆泥底图
 - `flow.py`：一局的流程、障碍物、出现概率、音乐开关；`tools.py`：厨具和黑果冻的画法；`music.py`：背景音乐和钻头声
 - `测试/bot.py`：让机器人试玩，看不同水平的人一局多长；`测试/lane.py`：检查关卡有没有死路
 - `special.py`：特殊食材的身体（换色 `_c`、加长 `_l`）；`moods.py`：墨镜和情绪；`variants.py`：装进游戏

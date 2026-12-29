@@ -37,10 +37,11 @@ const clink = (vol, rate = 1) => play('coin' + Math.floor(Math.random() * 5), vo
 
 let S;                                     // 这一趟的全部状态""")
 # 演出本体
-R("function update(dt) {","""const openAt = q => q.nr > 2 && q.rev !== BOSS ? .55 : OPEN;   // 头两个慢慢揭晓，后面的利索一点
+R("function update(dt) {","""const grand = f => (f.base || f) === BOSS;   // 大肘子，揭晓要隆重
+const openAt = q => q.nr > 2 && !grand(q.rev) ? .55 : OPEN;   // 头两个慢慢揭晓，后面的利索一点
 const LINE = {豌豆: '什么都盯着看', 培根: '没骨头，随便吧', 纽伦堡香肠: '小，但不服', 图林根香肠: '大，更不服', 扭结面包: '抱着胳膊生气', 肉排: '拿柠檬当眼罩', 黑森林蛋糕: '看不起你', 巨型猪肘: '不好惹',
   黄豌豆: '晒黄的，还在盯', 粉培根: '刚做完美容', 慕尼黑白香肠: '过了中午就不见人', 血肠: '看着凶，其实很甜', 巧克力扭结: '甜的，也还是生气', 辣味肉排: '别舔，会后悔', 草莓蛋糕: '粉的，更看不起你',
-  加长培根: '多扭了一下', 加长纽伦堡: '终于不矮了', 加长图林根: '转身要半分钟', 双层蛋糕: '站得高，看不起得更远'};
+  加长培根: '多扭了一下', 加长纽伦堡: '终于不矮了', 加长图林根: '转身要半分钟', 双层蛋糕: '站得高，看不起得更远', 黄金猪肘: '镇星之宝里的镇星之宝'};
 const NX = W / 2, NY = 236, NRX = 132, NRY = 232, OPEN = 1.05;   // 网兜口的位置和大小；黑影转亮的时刻
 const to = stage => { S.show.stage = stage; S.show.t = 0; };
 function toss(f) {
@@ -63,10 +64,10 @@ function showStep(dt) {
   }
   if (q.stage === 'reveal') {
     if (S.hide.has(q.rev.n) && q.t >= openAt(q)) {
-      S.hide.delete(q.rev.n); play(q.rev === BOSS ? 'tadaBig' : 'tada', 1); S.shake = q.rev === BOSS ? 22 : 13; q.party = Array.from({length: 46}, () => ({x: NX, y: 300, vx: rnd(-420, 420), vy: rnd(-560, 120), c: ['#fff1dc', '#e2463a', '#f2a48c', '#fff1dc', '#ffc85a'][Math.floor(rnd(0, 5))], s: rnd(4, 9), a: rnd(0, 6)}));
+      S.hide.delete(q.rev.n); play(grand(q.rev) ? 'tadaBig' : 'tada', 1); S.shake = grand(q.rev) ? 22 : 13; q.party = Array.from({length: 46}, () => ({x: NX, y: 300, vx: rnd(-420, 420), vy: rnd(-560, 120), c: ['#fff1dc', '#e2463a', '#f2a48c', '#fff1dc', '#ffc85a'][Math.floor(rnd(0, 5))], s: rnd(4, 9), a: rnd(0, 6)}));
     }
     for (const c of q.party || []) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += 7 * dt; c.vx *= .995; }
-    if (q.t > (q.rev === BOSS ? 4.6 : openAt(q) < 1 ? 2.1 : 3.4) || q.skip && q.t > openAt(q) + .35) { toss(q.rev); q.next = .45; q.party = null; to('drop'); }
+    if (q.t > (grand(q.rev) ? 4.6 : openAt(q) < 1 ? 2.1 : 3.4) || q.skip && q.t > openAt(q) + .35) { toss(q.rev); q.next = .45; q.party = null; to('drop'); }
     q.skip = q.skip && q.t < openAt(q) + .35 && q.t > openAt(q) ? true : false;
   }
   if (q.stage === 'count') {
@@ -136,7 +137,7 @@ function drawShow() {
   if (q.stage === 'reveal') drawReveal(q);
 }
 function drawReveal(q) {
-  const f = q.rev, boss = f === BOSS, lit = q.t >= openAt(q), u = q.t - openAt(q), inn = clamp(q.t / .25, 0, 1), cy = 312;
+  const f = q.rev, boss = grand(f), lit = q.t >= openAt(q), u = q.t - openAt(q), inn = clamp(q.t / .25, 0, 1), cy = 312;
   g.globalAlpha = inn; g.fillStyle = 'rgba(44,12,28,.93)'; g.fillRect(-30, -30, W + 60, H + 60);
   g.save(); g.translate(NX, cy); g.rotate(calm.matches ? 0 : S.t * .35);   // 背后的光芒
   for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = lit ? i % 2 ? 'rgba(226,70,58,.30)' : 'rgba(226,70,58,.12)' : 'rgba(190,120,150,.10)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -520); g.lineTo(62, -520); g.fill(); }
