@@ -52,10 +52,8 @@ def bench():
     s.add(np.ones((s.h,s.w),np.float32),'#d9a565',2,.01,g*.14-np.clip(1-f/.9,0,1)*1.5+s.n(.7)*.03,mul=(1+g*.045+(T-.5)*.12+s.n(26)*.035).astype(np.float32),base=0)
     # 灶台：铁板，两个火眼
     s.add(s.rr(414,8,372,186,16),'#c9893a',5,3,gloss=.7,base=2); s.add(s.rr(420,14,360,174,12),'#3a3634',3,3,s.n(.9)*.10+s.n(7)*.25,mul=1+s.n(3)*.06,gloss=.35,base=5)
-    for x in(510,690):
-        s.add(s.ell(x,86,80,70),'#242020',-3,4,base=7)
-        for r in(1.,.72,.44): e=np.hypot((X-x)/80,(Y-86)/70); k=np.exp(-((e-r*.92)/.028)**2); s.H+=k*2.4; s.C=s.C*(1-k[...,None]*.5)+hexc('#6a625c')*k[...,None]*.5
-    for x in(566,600,634): s.add(s.ell(x,176,8,8),'#e8dcc4',7,4,gloss=.6,base=8); s.add(s.rr(x-1,169,2,7,.8),'#c8382a',1,.6)
+    x=600; s.add(s.ell(x,92,96,80),'#242020',-3,4,base=7)
+    for r in(1.,.76,.52,.28): e=np.hypot((X-x)/96,(Y-92)/80); k=np.exp(-((e-r*.93)/.024)**2); s.H+=k*2.4; s.C=s.C*(1-k[...,None]*.5)+hexc('#6a625c')*k[...,None]*.5
     # 菜板
     g2=grain(s,0,1.5,9); s.add(s.rr(40,20,268,164,18),'#efcb8c',10,4,g2*.13,mul=1+g2*.055+s.n(14)*.03,base=2); m=s.rr(54,34,240,136,12)-s.rr(60,40,228,124,9); s.H-=np.clip(m,0,1)*2.2; s.C*=(1-np.clip(m,0,1)*.12)[...,None]; o=s.ell(290,102,8,8); s.add(o,'#b98244',-6,2)
     for i in range(30): x,y,t,l=s.r.uniform(80,270),s.r.uniform(55,150),s.r.normal(1.2,.3),s.r.uniform(10,34); u=(X-x)*math.cos(t)+(Y-y)*math.sin(t); v=-(X-x)*math.sin(t)+(Y-y)*math.cos(t); k=np.exp(-(v/.5)**2)*np.clip((l/2-np.abs(u))/4,0,1); s.H-=k*.7; s.C*=(1-k*.10)[...,None]
@@ -74,8 +72,28 @@ def bits_():
     s=Scene(400,100,77); g=grain(s,0,1.7,3); s.add(np.ones((s.h,s.w),np.float32),'#8a4626',8,.01,g*.14,mul=1+g*.06,base=0); m=s.rr(8,10,384,84,9); s.add(m,'#cfe6ee',-6,5,s.n(3)*.8+s.n(9)*1.2,mul=1+s.n(7)*.05,gloss=.5)
     k=np.clip(1-edt(m>.5)/s.q/9+s.n(2)*.3,0,1)*m; s.C=s.C*(1-k[...,None]*.7)+hexc('#ffffff')*k[...,None]*.7; s.H+=k*2.5
     c=s.light(reach=10,ao=.07,amb=(.66,.64,.68),sun=(1.0,.94,.84)); c=1-np.exp(-c*1.5); c/=1-math.exp(-1.5); Image.fromarray((np.clip(c,0,1)*255).astype(np.uint8)).save('sh_tray.jpg',quality=88)
+def pots(): # 炒锅、炸锅、蒸笼、大盘子。中心都在 (110,92)
+    L=dict(reach=12,ao=.05,amb=(.64,.58,.56),sun=(1.08,.95,.8)); x,y=110,92
+    s=Scene(220,214,81); s.add(s.poly([(x-9,y+66),(x+9,y+66),(x+12,y+116),(x-12,y+116)]),'#c98a4c',11,8,grain(s,90,2)*.12,gloss=.4,base=4); s.add(s.rr(x-11,y+66,22,14,3),'#5a5450',13,5,gloss=.8,base=5); m=s.rr(x-20,y-90,40,18,8)-s.rr(x-12,y-84,24,20,5); s.add(np.clip(m,0,1),'#5a5450',12,5,gloss=.8,base=3)
+    s.add(s.ell(x,y,88,77),'#5c5652',18,4,gloss=1.,base=2); m=s.ell(x,y,82,71.5); r=np.hypot((s.X-x)/82,(s.Y-y)/71.5); s.add(m,'#3a3431',-3,1.5); s.H-=np.sqrt(np.clip(1-r*r,0,1))*26*m; f=np.sin(np.arctan2(s.Y-y,s.X-x)*40+s.n(4)*2)*.05*(r>.4); s.C*=(1+f+.10*s.n(10)*.5)[...,None]; s.G=s.G*(1-m)+m*(.3+.5*np.exp(-((r-.78)/.07)**2)); out_(s,s.light(**L),'sh_wok')
+    s=Scene(220,214,82)
+    for q in(-1,1): m=s.rr(x+q*88-15,y-17,30,34,10)-s.rr(x+q*88-7,y-8,14,16,5); s.add(np.clip(m,0,1),'#8a8480',13,5,gloss=.8,base=3)
+    s.add(s.rr(x-6,y+66,12,52,5),'#8a8480',12,5,gloss=.8,base=8); s.add(s.rr(x-9,y+92,18,30,7),'#a8321f',15,7,gloss=.7,base=8)
+    s.add(s.ell(x,y,84,73),'#a8a29c',22,6,gloss=1.1,base=2); m=s.ell(x,y,76,65.5); s.add(m,'#6a625c',-8,3); m=s.ell(x,y,73,62.5); s.add(m,'#e8a21e',-2,2,s.n(7)*.8,mul=1+s.n(12)*.05,gloss=1.1); r=np.hypot((s.X-x)/73,(s.Y-y)/62.5); s.C=s.C*(1-(np.clip(r-.72,0,1)*1.3*m)[...,None])
+    d=np.minimum(np.abs(((s.X+s.Y)/11)%1-.5),np.abs(((s.X-s.Y)/11)%1-.5)); k=np.clip(1-(.5-d)/.07,0,1); k=np.clip((np.abs(np.abs(d))<.07).astype(np.float32),0,1)*s.ell(x,y,66,56); s.H+=k*1.6; s.C=s.C*(1-k[...,None]*.42)+hexc('#fff0c8')*k[...,None]*.42; e=np.exp(-((np.hypot((s.X-x)/66,(s.Y-y)/56)-1)/.03)**2); s.H+=e*4; s.C=s.C*(1-e[...,None]*.8)+hexc('#c8c2ba')*e[...,None]*.8; out_(s,s.light(**L),'sh_fryer')
+    s=Scene(220,214,83); s.add(s.ell(x,y+7,90,79),'#8a8480',8,5,gloss=.9,base=1); g=np.sin(np.arctan2((s.Y-y)/74,(s.X-x)/84)*60); s.add(s.ell(x,y,84,73),'#dcae66',24,5,g*.25,mul=1+g*.05,base=3); r=np.hypot((s.X-x)/84,(s.Y-y)/73)
+    k=np.exp(-((r-.94)/.012)**2); s.H-=k*1.6; s.C*=(1-k*.25)[...,None]; m=s.ell(x,y,72,62); s.add(m,'#c8924a',-11,2); u=(s.X-x)/9.5; sl=np.abs(u-np.round(u)); s.H-=np.clip((sl-.38)*14,0,1)*3*m; s.C*=(1-np.clip((sl-.38)*14,0,1)*.55*m)[...,None]; gg=grain(s,90,2.6); s.C*=(1+gg*.05*m)[...,None]
+    for q in(-26,26): s.add(s.rr(x-70,y+q-4,140,8,3)*m,'#b87f3a',-3,2)
+    out_(s,s.light(**L),'sh_steamer')
+    s=Scene(320,276,84); x,y=160,136; s.add(s.ell(x,y,148,124),'#fffaf1',12,10,gloss=.6,base=1); r=np.hypot((s.X-x)/148,(s.Y-y)/124); m=s.ell(x,y,112,92); s.add(m,'#fffaf1',-5,9,gloss=.25); k=np.exp(-((r-.925)/.016)**2); s.C=s.C*(1-k[...,None]*.85)+hexc('#cf3a2a')*k[...,None]*.85; k=np.exp(-((r-.875)/.006)**2); s.C=s.C*(1-k[...,None]*.6)+hexc('#cf3a2a')*k[...,None]*.6; out_(s,s.light(reach=10,ao=.05,amb=(.70,.66,.64),sun=(1.0,.92,.80)),'sh_dish',(5,7),5,.42)
+    # 酱瓶和欧芹碟
+    for n,c1,c2 in(('ketchup','#d8301f','#fff4e4'),('mustard','#eab020','#7a3a14'),('cream','#fff6e6','#3f7a8a')):
+        s=Scene(46,62,85); s.add(s.poly([(20,6),(26,6),(28,20),(18,20)]),c2,9,4,gloss=.6,base=2); s.add(s.rr(13,17,20,7,2.5),c2,12,3,gloss=.6,base=2); s.add(s.rr(9,22,28,34,8),c1,13,10,gloss=1.,base=2); s.add(s.rr(13,33,20,13,2.5),'#fffaf0' if n!='cream' else '#3f7a8a',.8,1); s.add(s.ell(23,39.5,3.6,3.6),c1 if n!='cream' else '#fffaf0',.8,1.5); out_(s,s.light(reach=8,amb=(.66,.60,.58)),'sh_'+n,(2,3),2.2,.4)
+    s=Scene(46,46,86); s.add(s.ell(23,23,18,17),'#fffaf1',6,5,gloss=.5,base=1); s.add(s.ell(23,23,13.5,12.5),'#e6ddd0',-3,3)
+    for i in range(60): a,d=s.r.uniform(0,6.3),11*math.sqrt(s.r.uniform(0,1)); s.add(s.ell(23+d*math.cos(a),23+d*math.sin(a)*.9,s.r.uniform(1.4,2.8),s.r.uniform(1.2,2.2)),['#3f7a28','#5c9a34','#2f6420'][s.r.integers(3)],1.8,1.4)
+    out_(s,s.light(reach=6),'sh_herb',(2,3),2.2,.4)
 def out_(s,c,n,off=(4,5),blur=3.5,al=.45):
-    sh=np.roll(B(s.A,blur*s.q),(int(off[1]*s.q),int(off[0]*s.q)),(0,1))*al; a=s.A+sh*(1-s.A); c=1-np.exp(-np.clip(c,0,None)*1.55); c/=1-math.exp(-1.55); c=np.where(a[...,None]>1e-3,(c*s.A[...,None]+hexc('#2a1008')*(sh*(1-s.A))[...,None])/np.maximum(a,1e-3)[...,None],0); Image.fromarray((np.clip(np.dstack([c,a]),0,1)*255).astype(np.uint8)).save(n+'.png',optimize=True)
+    sh=np.roll(B(s.A,blur*s.q),(int(off[1]*s.q),int(off[0]*s.q)),(0,1))*al; sh[:int(off[1]*s.q)]=0; sh[:,:int(off[0]*s.q)]=0; a=s.A+sh*(1-s.A); c=1-np.exp(-np.clip(c,0,None)*1.55); c/=1-math.exp(-1.55); c=np.where(a[...,None]>1e-3,(c*s.A[...,None]+hexc('#2a1008')*(sh*(1-s.A))[...,None])/np.maximum(a,1e-3)[...,None],0); Image.fromarray((np.clip(np.dstack([c,a]),0,1)*255).astype(np.uint8)).save(n+'.png',optimize=True)
 def machine(): # 研发机：两个漏斗、一个玻璃罩、压力表、烟囱，下面出菜口
     s=Scene(320,216,78); X,Y=s.X,s.Y; CU='#d07a40'; BR='#e2ac42'
     for x in(62,258): s.add(s.rr(x-13,168,26,30,6),'#5a4a44',10,6,gloss=.4,base=1)
@@ -94,7 +112,7 @@ def machine(): # 研发机：两个漏斗、一个玻璃罩、压力表、烟囱
     out_(s,s.light(reach=16,ao=.05,amb=(.62,.54,.54),sun=(1.10,.94,.76)),'sh_mach')
     s=Scene(40,86,79); s.add(s.rr(16.5,16,7,60,3),'#b8b0a8',9,3.4,gloss=.9,base=2); s.add(s.ell(20,16,11,11),'#d8382c',16,10,gloss=1.1,base=3); out_(s,s.light(reach=6),'sh_lever')
 if __name__=='__main__':
-    for f in(sys.argv[1:] or ['room','counter','bench','bits_','machine']): globals()[f]()
-    o=Image.new('RGB',(2440,1500),'#cba'); o.paste(Image.open('sh_room.jpg'),(0,0)); a=Image.open('sh_counter.png'); o.paste(a,(0,790),a); o.paste(Image.open('sh_bench.jpg'),(0,960)); x=820
-    for n in('sh_pan','sh_knife','sh_plate','sh_mach','sh_lever'): a=Image.open(n+'.png'); o.paste(a,(x,10),a); x+=a.width+20
-    o.paste(Image.open('sh_tray.jpg'),(820,500)); o.resize((1830,1125),Image.LANCZOS).save('/tmp/v.png')
+    for f in(sys.argv[1:] or ['room','counter','bench','bits_','machine','pots']): globals()[f]()
+    o=Image.new('RGB',(2400,1050),'#cba'); o.paste(Image.open('sh_bench.jpg'),(0,0)); x=0
+    for n in('sh_pan','sh_wok','sh_fryer','sh_steamer','sh_dish','sh_ketchup','sh_mustard','sh_cream','sh_herb'): a=Image.open(n+'.png'); (x+a.width>2400) and None; o.paste(a,(x,430 if n!='sh_herb' else 830) if n not in('sh_ketchup','sh_mustard','sh_cream') else (x,430),a); x+=(a.width if n!='sh_herb' else 0)*(.0 if n=='sh_cream' else 1); x=int(x)
+    o.save('/tmp/v.png')
