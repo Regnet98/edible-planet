@@ -1,13 +1,16 @@
 # 特殊食材：身体（换色 / 加长）× 脸（墨镜 / 花痴 / 委屈 / 暴躁），用到时才合成
 import moods as MD
 SPB={}
+XB=json.load(open('boxes.json'))
 for n,(im,box,f,q) in F.CAST.items():
-    ART[n+'_c']=uri(small(im+'_c')); SPB[n+'_c']=dict(a=n+'_c',box=box,d=[0,0])
+  for t in 'cbx':
+    if not os.path.exists(f'{im}_{t}.png') or n+t=='knucklec': continue
+    bx=XB[im+'_x'] if t=='x' else box; b0=small(f'{im}_{t}'); ART[f'{n}_{t}']=uri(b0,82); SPB[f'{n}_{t}']=dict(a=f'{n}_{t}',box=list(bx),d=[0,0])
     if n=='schnitzel':
         for st,L in dict(sleep=[(-27,-14,.84,14),(30,-16,.84,40)],shock=[(66,-56,.8,14)],idle=[(32,-20,1.02,14)]).items():
-            b=small(im+'_c'); l0=small('f_lemon')
-            for x,y,z,r in L: l=l0.resize((round(l0.width*z),)*2,Image.LANCZOS).rotate(-r,Image.BICUBIC,expand=True); t=Image.new('RGBA',b.size); t.paste(l,(round((x-box[0])*2-l.width/2),round((y-box[1])*2-l.height/2))); b=Image.alpha_composite(b,t)
-            ART[f'schnitzel_c-{st}']=uri(b)
+            b=b0; l0=small('f_lemon')
+            for x,y,z,r in L: l=l0.resize((round(l0.width*z),)*2,Image.LANCZOS).rotate(-r,Image.BICUBIC,expand=True); w=Image.new('RGBA',b.size); w.paste(l,(round((x-bx[0])*2-l.width/2),round((y-bx[1])*2-l.height/2))); b=Image.alpha_composite(b,w)
+            ART[f'schnitzel_{t}-{st}']=uri(b,82)
 for k,(im,box,d) in MD.BOX2.items(): ART[k]=uri(small(im)); ART[k+'?']=uri(small(im+'_sil'),80); SPB[k]=dict(a=k,box=box,d=[-d[0],-d[1]],sil=1)
 for n in MD.MO:
     for m,fn in MD.MOODS.items():

@@ -1,0 +1,12 @@
+# 追传说食材：走空道的人追多少米抓到、抓到几成；多久碰到一次；神秘层碰到几成；每局有没有新食材；帧率
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+    b=p.chromium.launch();g=b.new_page(viewport={'width':460,'height':800});e=[];g.on('pageerror',lambda x:e.append(str(x)));g.goto('file:///'+os.path.abspath('game.html').replace(chr(92),'/'));g.wait_for_timeout(4500)
+    print(g.evaluate("""()=>{const D=dig,out=[];let C=[],end={};for(let i=0;i<60;i++){D.save.seen=['豌豆','培根','纽伦堡香肠','图林根香肠'];D.save.met=false;D.save.recent=[150,200,250];D.reset();D.build();const S=D.s;S.mode='down';let t=0,n=0;
+      while(S.mode==='down'&&S.y<700*40){while(n<S.lanes.length-1&&S.lanes[n][0]<S.y-28)n++;const L=S.things.find(q=>q.legend&&q.go&&!q.lost&&!q.gone);const dy=L?L.y-S.y:1e9;D.aim(dy<110?L.x:S.lanes[n][1]);S.stop=0;S.t+=1/120;D.update(1/120);t+=1/120}
+      const q=S.things.find(q=>q.legend&&q.took!==undefined);const w=q?'抓到':S.mode==='down'?'没抓到':'撞了别的';end[w]=(end[w]||0)+1;if(q)C.push(Math.round(q.took/40))}
+      C.sort((a,b)=>a-b);return {结果:end,追了几米:{最少:C[0],中位:C[C.length>>1],最多:C[C.length-1]}}}"""))
+    print(g.evaluate("""()=>{const D=dig,o=[];for(const [a,b] of [[60,150],[150,300],[300,500]]){let leg=0,my=0,nw=0,N=300,runs=[],n0=0,full=0;for(let r=0;r<10;r++){D.save.seen=['豌豆','培根'];D.save.recent=[];D.save.met=false;D.save.dry=0;let first=0;for(let k=1;k<=N/10;k++){const d=a+Math.random()*(b-a);D.reset();D.build();const S=D.s;S.mode='down';for(let y=0;y<d*40;y+=2000){S.y=y;S.things.length;D.update(1/120)}S.y=0;const vis=S.things.filter(q=>q.f&&q.y<d*40),L=vis.some(q=>q.legend);leg+=L;if(L){D.save.met=true;D.save.dry=0}else D.save.dry++;my+=S.myst.some(z=>z.a<d);const nn=new Set(vis.filter(q=>!D.save.seen.includes(q.f.n)).map(q=>q.f.n));if(D.save.seen.length<30){n0++;nw+=nn.size>0}for(const x of nn)if(Math.random()<.5)D.save.seen.push(x);if(!first&&D.save.seen.length>=44)first=k;D.save.recent=[...D.save.recent,d].slice(-3)}full+=D.save.seen.length}
+      o.push([a+'-'+b+'米','碰到传说',Math.round(100*leg/N)+'%','碰到神秘层',Math.round(100*my/N)+'%','有新食材',Math.round(100*nw/n0)+'%','30 局后图鉴',full/10])}return o}"""))
+    g.click('#go');print('帧率',g.evaluate("""()=>new Promise(res=>{const D=dig,s=D.s;s.mode='up';s.y=30000;s.things=[];s.gen.y=1e9;s.tail=Array.from({length:30},(_,i)=>({f:D.special(D.FOODS[i%7],'b'),x:200,y:30040+i*30,tilt:0,safe:99,pop:0}));let n=0;const t0=performance.now(),f=()=>{n++;performance.now()-t0<3000?requestAnimationFrame(f):res(Math.round(n/3))};f()})"""),e[:3]);b.close()

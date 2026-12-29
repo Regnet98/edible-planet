@@ -77,6 +77,7 @@ body,button,input{{font-family:StarCN,system-ui,sans-serif;font-synthesis:none;f
 exec(open('flow.py').read())
 exec(open('heat.py').read())
 exec(open('air.py').read())
+exec(open('dex.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
