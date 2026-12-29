@@ -1,7 +1,7 @@
 # 圣诞版、最好版（传说）、酸菜神秘层、烤焦层、会往下逃的传说食材、新食材弹窗
 DEX=json.load(open('dex.json'))
 for k in 'sbcr': ART['mash_'+k]='data:image/jpeg;base64,'+base64.b64encode(open(f'mash_{k}.jpg','rb').read()).decode()
-s=re.sub(r"const LINE = \{.*?\};\n","const DEX = "+json.dumps(DEX,ensure_ascii=False)+";   // 名字：[一句话, 介绍]\n",s,count=1,flags=re.S)
+s=re.sub(r"const LINE = \{.*?\};\n","const DEX = "+json.dumps(DEX,ensure_ascii=False)+";   // 名字：[它是怎么被剩下的, 介绍]\n",s,count=1,flags=re.S)
 R("const NUR = FOODS[2],","""// 只长在酸菜层里的
 const SOUR = [
   {n: '酸菜球', s: 'kraut', k: .30, w: 44, h: 42, v: 60, d: 60},
@@ -161,7 +161,7 @@ const grad = (y0, y1, [a, b]) => { const q = g.createLinearGradient(40, y0, 360,
 const hues = (x0, y0, x1, y1, t, l = 62) => { const q = g.createLinearGradient(x0, y0, x1, y1); for (let n = 0; n <= 8; n++) q.addColorStop(n / 8, `hsl(${(n * 45 + t + 7200) % 360} 100% ${l}%)`); return q; };
 function wrap(str, size, width) {            // 一行放不下就换行；标点不放在行首
   g.font = size + 'px StarCN,system-ui,sans-serif'; const out = []; let l = '';
-  for (const c of str.match(/[A-Za-z0-9]+|./gu)) { if (g.measureText(l + c).width > width && !'，。、！？”：'.includes(c)) { out.push(l); l = c.trim(); } else l += c; } if (l) out.push(l); return out;
+  for (const c of str.match(/[A-Za-z0-9]+|./gu)) { if (g.measureText(l + c).width > width && !'，。、！？”：……'.includes(c)) { out.push(l); l = c.trim(); } else l += c; } if (l) out.push(l); return out;
 }
 function drawReveal(q) {
   const f = q.rev, lv = tier(f), K = TIER[lv], open = openAt(q), lit = q.t >= open, u = q.t - open, inn = clamp(q.t / .25, 0, 1), still = calm.matches, T = still ? 0 : S.t;
@@ -192,8 +192,9 @@ function drawReveal(q) {
   g.fillStyle = grad(Y + 10, Y + 40, K.tag); box(NX - 46, Y + 10, 92, 31, 15.5); g.fill(); const no = 'rgba(0,0,0,0)'; label(K.n, NX, Y + 26, 19, K.tagInk || '#fffaf0', no);
   let ns = 36; g.font = ns + 'px StarCN,system-ui,sans-serif'; ns = Math.min(ns, ns * 284 / g.measureText(f.n).width);
   if (lv === 3) { g.font = ns + 'px StarCN,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const gd = g.createLinearGradient(0, 356, 0, 392); gd.addColorStop(0, '#fffbe0'); gd.addColorStop(.55, '#ffd34a'); gd.addColorStop(1, '#ffb01e'); g.shadowColor = 'rgba(255,190,60,.7)'; g.shadowBlur = 12; g.fillStyle = gd; g.fillText(f.n, NX, 376); g.shadowBlur = 0; } else label(f.n, NX, 376, ns, K.ink, no);
-  label(DEX[f.n][0], NX, 408, 18, K.sub, no); g.globalAlpha *= .35; g.fillStyle = K.ink; g.fillRect(X + 34, 427, CW - 68, 1.5); g.globalAlpha = inn;
-  wrap(DEX[f.n][1], 20, 272).forEach((l, i) => { g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = K.ink; g.font = '20px StarCN,system-ui,sans-serif'; g.fillText(l, X + 27, 453 + i * 28); });
+  // 上半截是它自己的抱怨，下半截是介绍
+  const say = wrap('“' + DEX[f.n][0] + '”', 19, 268); say.forEach((l, i) => label(l, NX, 410 + i * 25, 19, K.sub, no)); const ty = 410 + say.length * 25; g.globalAlpha *= .35; g.fillStyle = K.ink; g.fillRect(X + 34, ty - 5, CW - 68, 1.5); g.globalAlpha = inn;
+  wrap(DEX[f.n][1], 18, 272).forEach((l, i) => { g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = K.ink; g.font = '18px StarCN,system-ui,sans-serif'; g.fillText(l, X + 27, ty + 19 + i * 25); });
   coinDraw(X + 40, 584, 13); g.font = '20px StarCN,system-ui,sans-serif'; g.textAlign = 'left'; g.fillStyle = K.ink; g.fillText(f.v, X + 59, 585);
   const have = ALL.filter(n => known({n})).length; g.textAlign = 'right'; g.font = '17px StarCN,system-ui,sans-serif'; g.fillStyle = K.sub; g.fillText('图鉴 ' + have + ' / ' + ALL.length, X + CW - 26, 585);
   g.restore();
