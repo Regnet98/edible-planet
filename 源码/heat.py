@@ -50,7 +50,7 @@ R("    if (m > 30 && Math.random() < .10 && save.seen.includes(NUR.n)","""    if
       beer = y + rnd(BAL.冰啤酒.最少隔, BAL.冰啤酒.最多隔) * M;
     }
     if (m > 30 && free.size > 3 && Math.random() < .10 && save.seen.includes(NUR.n)""")
-R("  S.gen = {y, lane};","  S.gen = {y, lane, beer};")
+R("  S.gen = {y, lane};","  Object.assign(S.gen, {y, lane, beer});")
 R("""    if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {
 ""","""    if (t.beer) {                            // 冰啤酒：降一度
       if (hit(t, S.x, S.y, 34, 26)) { t.gone = true; S.heat = Math.max(0, S.heat - BAL.热度.冰啤酒减); S.chill = 1; play('ice', 1); S.shake = Math.max(S.shake, 4); bits(t.x, t.y, 12, '#fffdf4', 190); bits(t.x, t.y, 10, '#a9e4fa', 230); }
@@ -59,6 +59,7 @@ R("""    if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {
     if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {
 """)
 R("      if (t.hard) { kitchen(t); continue; }","      if (t.beer) { mug(t); continue; }\n      if (t.hard) { kitchen(t); continue; }")
+R("if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {","if (hit(t, S.x, S.y, down ? BAL.难度.碰撞 : t.hard ? 14 : 46, 22)) {")
 # ---- 铁锅冒汽 ----
 R("function kitchen(t) {","""function boil(t, dt) {
   const B = BAL.铁锅, dy = t.y - S.y, down = S.mode === 'down';
@@ -109,4 +110,4 @@ R("$('mute').addEventListener('click'","""for (const [k, u] of Object.entries(BA
   i.addEventListener('input', () => { save.up[k] = +i.value; store(); }); $('wipe').before(l);
 }
 $('mute').addEventListener('click'""")
-R("window.dig = {update,","window.dig = {BAL, stat, rare, earshot, flee, update,")
+R("window.dig = {update,","window.dig = {BAL, knuckleOdds, stat, rare, earshot, flee, update,")

@@ -21,12 +21,22 @@ const KIT = {
   fork: {k: .56, w: 60, h: 34, d: 110, wall: true},         // 叉子：从墙边戳出来
   whisk: {k: .40, w: 48, h: 48, d: 190},                    // 打蛋器：原地转圈
 };
-const gapAt = m => m < 40 ? 250 : 236 - 60 * clamp(m / 600, 0, 1);      // 两排之间隔多远
+const hard = (key, m) => { const d = BAL.难度[key]; return d.浅 + (d.深 - d.浅) * clamp(m / BAL.难度.多深算深, 0, 1); }, gapAt = m => hard('行距', m);      // 两排之间隔多远
 const FULL = [...FOODS, BOSS], DEEP = {pretzel_c: 150, bacon_l: 60, nur_l: 100, thu_l: 150, cake_c: 300, cake_l: 450, knuckle_c: 900};   // 有些皮肤只在深处
 const skinD = q => Math.max(DEEP[q] || 0, FULL.find(f => f.s === q.slice(0, -2)).d);
-// 越深，稀有的越容易出：中心慢慢往后挪
+// 每种食材：从某个深度开始有，匀速变多到最旺，之后慢慢变少（数都在 balance.json）
+function share(f, m) {
+  const q = BAL.食材[f.n]; if (!q || m < q.从) return 0;
+  return q.份 * (m < q.最旺 ? .15 + .85 * (m - q.从) / (q.最旺 - q.从) : q.之后 + (1 - q.之后) * Math.exp(-(m - q.最旺) / 300));
+}
+function knuckleOdds(m) {                    // 大肘子单独掷，带保底
+  const K = BAL.大肘子; if (m < K.从 || !save.seen.includes(BOSS.n)) return 0;
+  const base = K.起步占比 + (K.最高占比 - K.起步占比) * clamp((m - K.从) / (K.最旺 - K.从), 0, 1), dry = m - Math.max(K.必见, S.gen.boss || 0);
+  return Math.min(.6, base * K.保底倍 ** Math.max(0, Math.floor(dry / K.保底)));
+}
 function pickFood(m) {
-  const mid = 7 * (1 - Math.exp(-m / 420)), pool = FULL.map((f, i) => [f, m >= f.d && save.seen.includes(f.n) ? Math.exp(-((i - mid) ** 2) / 5) * (f === BOSS ? .4 : 1) : 0]);
+  if (Math.random() < knuckleOdds(m)) { S.gen.boss = m; return BOSS; }
+  const pool = FOODS.map(f => [f, save.seen.includes(f.n) ? share(f, m) : 0]);
   let r = Math.random() * pool.reduce((a, q) => a + q[1], 0); for (const [f, w] of pool) if (w && (r -= w) <= 0) return f; return FOODS[0];
 }
 function build() {
@@ -43,10 +53,14 @@ function grow(to) {                          // 没有底：钻到哪，铺到�
   const dense = +$('dense').value, thing = (o, s, y, dy = 12) => S.things.push({x: 40 + s * 80, x0: 40 + s * 80, y: y + rnd(-dy, dy), move: 0, ph: rnd(0, 6), ...o});
   let {y, lane} = S.gen;
   while (y < to) {
-    const m = y / M, k = clamp(m / 600, 0, 1);
+    const m = y / M, k = clamp(m / BAL.难度.多深算深, 0, 1);
     if (Math.random() < .45 + .25 * k) lane = clamp(lane + (Math.random() < .5 ? -1 : 1), 0, 4);
-    const free = new Set([0, 1, 2, 3, 4].filter(s => s !== lane)), n = m < 40 ? 1 : 1 + (Math.random() < .25 + k * .45) + (Math.random() < k * .4);
+    const free = new Set([0, 1, 2, 3, 4].filter(s => s !== lane)), n = m < 40 ? 1 : 1 + (Math.random() < hard('多一个', m)) + (Math.random() < hard('再多一个', m));
     S.lanes.push([y, 40 + lane * 80]);
+    if (S.fresh && S.fresh.f === BOSS) S.gen.met = true;
+    if (!S.gen.met && m >= BAL.大肘子.必见 && !save.seen.includes(BOSS.n)) {   // 还没抓过大肘子：第一次到这么深，一定碰到
+      S.gen.met = true; const s = [...free][Math.floor(Math.random() * free.size)]; thing({f: BOSS, w: BOSS.w, h: BOSS.h}, s, y, 4); y += gapAt(m) / dense; continue;
+    }
     if (S.fresh && y >= S.fresh.at) {        // 新食材独占一排，好看清楚
       const s = [...free][Math.floor(Math.random() * free.size)]; thing({f: S.fresh.f, w: S.fresh.f.w, h: S.fresh.f.h}, s, y, 4); S.fresh = null; y += gapAt(m) / dense; continue;
     }
@@ -56,7 +70,7 @@ function grow(to) {                          // 没有底：钻到哪，铺到�
     }
     for (let i = 0; i < n && free.size; i++) {
       const spots = [...free], s = spots[Math.floor(Math.random() * spots.length)];
-      if (Math.random() < .34 + k * .26) {   // 越深，厨具越多
+      if (Math.random() < hard('厨具', m)) {   // 越深，厨具越多
         const can = Object.keys(KIT).filter(q => m >= KIT[q].d), name = Math.random() < .3 ? can[can.length - 1] : can[Math.floor(Math.random() * can.length)], q = KIT[name];
         if (q.wall) {                        // 叉子最远只戳到空道边上
           const left = lane >= 2 && (lane > 2 || Math.random() < .5), reach = left ? lane * 80 - 10 : (4 - lane) * 80 - 10;

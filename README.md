@@ -49,6 +49,7 @@ python game.py
 - `heat.py`：热度、冰啤酒、冒汽的铁锅、食材逃跑、升级查表；`hot_art.py`、`sfx_heat.py`：对应的图和声音
 - `flow.py`：一局的流程、障碍物、出现概率、音乐开关；`tools.py`：厨具和黑果冻的画法；`music.py`：背景音乐和钻头声
 - `测试/upgrade.py`：检查每项升级只影响自己、存盘后还在
+- `测试/odds.py`：统计真实地图里每个深度出什么
 - `测试/bot.py`：让机器人试玩，看不同水平的人一局多长；`测试/lane.py`：检查关卡有没有死路
 - `special.py`：特殊食材的身体（换色 `_c`、加长 `_l`）；`moods.py`：墨镜和情绪；`variants.py`：装进游戏
 - `cook.py`、`menu.py`、`heroes.py`、`ui.py`：画图
