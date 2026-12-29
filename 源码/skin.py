@@ -79,6 +79,7 @@ exec(open('heat.py').read())
 exec(open('air.py').read())
 exec(open('dex.py').read())
 exec(open('book.py').read())
+exec(open('trip.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
