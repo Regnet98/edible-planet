@@ -1,0 +1,89 @@
+# 界面换皮：字体、按钮、数字、挥网、声音
+import glob,subprocess,os,re as _re
+def small2(n,k=.5,q=88): i=Image.open(n+'.png').convert('RGBA'); return uri(i.resize((round(i.width*k),round(i.height*k)),Image.LANCZOS),q)
+DW={}
+bb=[Image.open(f'u_d{c}.png').convert('RGBA') for c in '0123456789']; H0=bb[0].height; _y=[i.split()[3].point(lambda v:255 if v>12 else 0).getbbox() for i in bb]; top,bot=min(b[1] for b in _y),max(b[3] for b in _y)
+for c in '0123456789+':
+    n='u_d'+('plus' if c=='+' else c); i=Image.open(n+'.png').convert('RGBA'); b=i.split()[3].point(lambda v:255 if v>40 else 0).getbbox(); cx=(b[0]+b[2])/2; hw=max(cx-b[0],b[2]-cx)+3; i2=i.crop((int(cx-hw),0,int(cx+hw),i.height));  i2=i2.crop((0,top,i2.width,bot)); ART[n]=uri(i2,90); DW[c]=(b[2]-b[0])-15
+DIGH=bot-top
+for n in('u_t_new','u_t_boss','u_t_perfect','u_t_record','u_t_title'):
+    i=Image.open(n+'.png').convert('RGBA'); i=i.crop(i.split()[3].point(lambda v:255 if v>20 else 0).getbbox()); i=i.resize((round(i.width*.8),round(i.height*.8)),Image.LANCZOS); ART[n]=uri(i,88)
+c=Image.open('u_coin.png').convert('RGBA'); ART['u_coin']=uri(c.resize((c.width//2,c.height//2),Image.LANCZOS),88)
+def warm(n):
+    a=np.asarray(Image.open(n+'.png').convert('RGBA'),np.float32); l=a[...,:3].mean(-1,keepdims=True)/255; sat=(a[...,:3].max(-1,keepdims=True)-a[...,:3].min(-1,keepdims=True))/255; k=np.clip(1-sat*3,0,1)
+    a[...,:3]=a[...,:3]*(1-k)+k*(np.array([[255,150,60]])*(.62+l)); return Image.fromarray(a.clip(0,255).astype('uint8'),'RGBA').save(n+'_w.png')
+import numpy as np
+warm('u_netback')
+for n in('u_netback','u_netfront','u_rimback','u_rimfront','u_handle'): ART[n]=small2(n)
+ART['u_netback']=small2('u_netback_w')
+ART['u_hoop']=small2('u_hoop',.6); ART['u_button']=small2('u_button',.6)
+R("const open_ = src","const raw = {}, DIG = "+json.dumps(dict(h=DIGH,w=DW))+";\nconst open_ = src")
+R("  img.mash = {c: art.mash};","  Object.assign(raw, art); img.mash = {c: art.mash};\n  await Promise.all([document.fonts.load('900 20px StarCN', '能吃的星球新食材'), document.fonts.load('400 20px StarNum', '0123')]).catch(() => {});")
+# 字体
+s=_re.sub(r"system-ui,\"PingFang SC\",sans-serif|system-ui,sans-serif","StarNum,StarCN,system-ui,sans-serif",s)
+s=s.replace("font = '700 13px system-ui'","font = '700 13px StarNum,StarCN,system-ui'")
+R("g.lineWidth = p.size > 40 ? 10 : 5; g.strokeStyle = '#fff6d8'; g.strokeText(p.s, x, y);\n    g.fillStyle = '#3d1a10'","if (p.img) { const k = 1 + .5 * Math.exp(-(1.8 - p.life) * 9); pic(p.img, x, y, 104 * k, Math.min(1, p.life * 3)); continue; }\n    g.lineWidth = p.size > 40 ? 10 : p.big ? 8 : 6; g.strokeStyle = '#4a1c0c'; g.strokeText(p.s, x, y + 1.5); g.strokeText(p.s, x, y);\n    g.fillStyle = p.s[0] === '+' ? '#ffd24a' : '#fff3d6'")
+R("s: '完美！', size: 64, life: 1.8}","s: '完美！', img: 'u_t_perfect', size: 64, life: 1.8}")
+R("[392, 494, 587, 784].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .5 : .14, 'square', .07), i * 95));","play('perfect', 1);")
+# 挥网：换成黄铜圈
+i=s.index("      g.save(); g.translate(x, y); g.lineCap = 'butt';"); j=s.index("      g.restore();\n    }\n",i)
+s=s[:i]+"""      g.save(); g.translate(x, y); g.lineCap = 'round';
+      const D = (NET_R + 12) * 2 * (S.net ? 1.06 : 1); g.globalAlpha = ready ? 1 : .5; if (raw.u_hoop) g.drawImage(raw.u_hoop, -D / 2, -D / 2, D, D); g.globalAlpha = 1;
+      if (!ready) for (const [c, w] of [['#4a1c0c', 8], ['#ffd24a', 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, NET_R + 3.6, -Math.PI / 2, -Math.PI / 2 + (1 - S.cool / NET_COOL) * Math.PI * 2); g.stroke(); }   // 转满一圈就能再挥
+"""+s[j:]
+R("g.strokeStyle = '#ff5a00'; g.lineWidth = NET_R * 2; g.stroke(); g.restore();","g.strokeStyle = '#ffe9b8'; g.lineWidth = NET_R * 2; g.stroke(); g.restore();")
+# 声音换掉
+R("  beep(500, .16, 'sine', .06, 1100);","  play('swing', .8);")
+R("beep(330 * Math.pow(1.12, Math.min(c, 14)), .09, 'triangle', .12);","play('pop', .8, {rate: step(c - 1)});")
+R("  beep(220 * Math.pow(1.06, Math.min(S.combo, 22)), .1, 'square', .06);","  play('pop', .75, {rate: .85 * step(S.combo - 1)}); play('thump', .3, {rate: 1.3});")
+R("  beep(90, .3, 'sawtooth', .08, 240);","  play('thump', .9); if (why[0] === '撞') play('clank', .9);")
+R("bits(t.x, t.y, 16, '#fff3d8'); beep(70, .2, 'sawtooth', .1, 40);","bits(t.x, t.y, 16, '#fff3d8'); play('clank', 1); play('thump', .7);")
+R("beep(140, .16, 'sawtooth', .08, 50); drop(i);","play('clank', .8, {rate: 1.2}); drop(i);")
+R("  beep(160, .4, 'sawtooth', .09, 700);","  play('thump', 1, {rate: .8}); play('swing', .9, {rate: .7});")
+R("beep(200, .25, 'square', .06, 640);","play('thump', .8); play('swing', .7, {rate: .9});")
+R("  if (c >= 5) { beep(90, .5, 'sawtooth', .12, 45); beep(440, .4, 'square', .06, 880); }\n  else beep(300 + c * 60, .16, 'triangle', .14);","  play('thump', Math.min(1, .5 + c * .1)); for (let i = 0; i < Math.min(c, 6); i++) play('coin' + i % 5, .6, {rate: step(i), at: .05 + i * .055}); if (c >= 5) play('perfect', .7, {at: .1});")
+R("[660, 880].forEach((f, i) => setTimeout(() => beep(f, .16, 'triangle', .1), 120 + i * 90));","play('coin2', .9, {rate: 1.5, at: .2}); play('coin2', .9, {rate: 2, at: .3});")
+R("  beep(120, .25, 'sawtooth', .05, 60);","  rig(); play('swing', .7, {rate: .7});")
+R("/*SND*/",json.dumps({os.path.basename(f)[:-4]:base64.b64encode(open(f,'rb').read()).decode() for f in sorted(glob.glob('snd/*.mp3'))}))
+# 静音按钮、开始按钮、小票
+R('<button id="mute" aria-pressed="false">声音：开</button>','<button id="mute" aria-label="声音" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>')
+R("muted = !muted; e.currentTarget.textContent = '声音：' + (muted ? '关' : '开'); e.currentTarget.setAttribute('aria-pressed', muted);","muted = !muted; e.currentTarget.setAttribute('aria-pressed', !muted); if (bus) bus.disconnect(), muted || bus.connect(ac.destination);")
+R('<h1 id="title">能吃的星球</h1>','<h1 id="title" class="logo">能吃的星球</h1>')
+R("  $('title').textContent = sum ?","  $('title').classList.remove('logo'); $('title').textContent = sum ?")
+R("reset();\nrequestAnimationFrame(frame);","document.documentElement.style.setProperty('--logo', `url(${ART.u_t_title})`); document.documentElement.style.setProperty('--bun', `url(${ART.u_button})`);\nreset();\nrequestAnimationFrame(frame);")
+i=s.index("</style>",s.index("#stage{")); ring=','.join(f'{x}px {y}px 0 #5a2208' for x,y in((2,0),(-2,0),(0,2),(0,-2),(1.5,1.5),(-1.5,1.5),(1.5,-1.5),(-1.5,-1.5),(0,4)))
+s=s[:i]+f"""/*FONT*/
+body,button,input{{font-family:StarNum,StarCN,system-ui,sans-serif}}
+#hud>div{{background:#3a140cd9;color:#fff3d6;border:0;border-radius:14px;padding:6px 14px;font-size:17px;line-height:1.35}}
+#hud button{{background:#3a140cd9;color:#fff3d6;border:0;border-radius:14px;width:46px;height:46px;padding:0;display:grid;place-items:center}}
+#mute[aria-pressed=true] .off,#mute[aria-pressed=false] .on{{display:none}}
+#panel{{color:#4a1c0c;background:#f9ead2d9}}
+#panel p{{font-size:16px;line-height:1.75}}
+.logo{{width:min(330px,88%);height:92px;background:var(--logo) center/contain no-repeat;font-size:0!important}}
+#go{{width:236px;height:82px;padding:0 0 4px;border:0;border-radius:36px;background:var(--bun) center/100% 100% no-repeat;color:#fff8e4;font-size:27px;font-weight:900;letter-spacing:.04em;text-shadow:{ring};filter:drop-shadow(0 6px 7px #5a220866);transition:transform .09s,filter .09s}}
+#go:hover{{filter:drop-shadow(0 8px 9px #5a220880) brightness(1.06)}}
+#go:active{{transform:translateY(4px) scale(.965);filter:drop-shadow(0 2px 2px #5a220880)}}
+#panel.sheet{{background:none;padding:32px 34px 8px;gap:2px;isolation:isolate;filter:drop-shadow(0 -3px 9px #5a22084d)}}
+#panel.sheet::before{{content:"";position:absolute;inset:14px 20px -4px;z-index:-1;background:repeating-linear-gradient(#fffaf0 0 27px,#f3e6cd 27px 28px);-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}}
+#panel.sheet h1{{font-size:24px}}
+#panel.sheet #go{{height:74px;width:214px;font-size:25px}}
+#panel.sheet p{{font-size:14.5px;line-height:28px;margin-bottom:4px}}
+@media (prefers-reduced-motion:reduce){{#go{{transition:none}}}}
+"""+s[i:]
+# 只嵌入用得到的字
+FD='fonts/'; txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''
+from fontTools.ttLib import TTFont
+from fontTools import subset
+css=open(FD+'noto-sans-sc/900.css').read(); n=0
+for m in _re.finditer(r"url\(\./files/([^)]+\.woff2)\)[^}]*unicode-range:\s*([^;}]+)",css):
+    cps=set()
+    for u in m[2].split(','):
+        a=u.strip()[2:].split('-'); cps|=set(range(int(a[0].replace('?','0'),16),int(a[-1].replace('?','F'),16)+1))
+    want=sorted(c for c in txt if ord(c) in cps and ord(c)>127)
+    if not want: continue
+    f=TTFont(FD+'noto-sans-sc/files/'+m[1]); o=subset.Options(); o.flavor='woff2'; o.layout_features=[]; o.hinting=False; q=subset.Subsetter(o); q.populate(text=''.join(want)); q.subset(f); f.flavor='woff2'; b=io.BytesIO(); f.save(b); n+=1
+    faces+=f"@font-face{{font-family:StarCN;font-weight:100 900;src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');unicode-range:{','.join('U+%X'%ord(c) for c in want)}}}\n"
+f=TTFont(FD+'titan-one/files/titan-one-latin-400-normal.woff2'); o=subset.Options(); o.hinting=False; q=subset.Subsetter(o); q.populate(text='0123456789+/'); q.subset(f); f.flavor='woff2'; b=io.BytesIO(); f.save(b)
+faces+=f"@font-face{{font-family:StarNum;font-weight:100 900;src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2');unicode-range:U+2B,U+2F-39}}\n"
+R('/*FONT*/',faces); print('font chunks',n,len(faces)//1024,'KB')
+s=s.replace('按住划一网，一个不漏有奖励','一网兜住，不漏有奖')

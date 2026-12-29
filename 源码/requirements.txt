@@ -1,0 +1,7 @@
+numpy
+scipy
+pillow
+shapely
+fonttools
+brotli
+playwright

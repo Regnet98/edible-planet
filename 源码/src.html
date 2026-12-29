@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>下矿手感测试</title>
+<meta name="claude:search" content="A playable prototype of a one-control digging game set in a mashed-potato planet full of sleeping German food. The player steers a drill left and right: dodge food on the way down, hook as many as possible on the way up, then sweep a net through the food as it bursts into the air. Similar in structure to Ridiculous Fishing.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#e9c468;color:#3d1a10;font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+button{font:inherit;min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid #ff5a00;outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+#stage{position:absolute;inset:0;margin:auto;aspect-ratio:400/700;max-width:100vw;max-height:100vh;height:100%;background:#f8dd8c;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
+#hud{position:absolute;inset:10px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-weight:700;font-variant-numeric:tabular-nums}
+#hud>div{background:#fff6d8;border:3px solid #3d1a10;border-radius:12px;padding:2px 8px}#hud>div:not(:has(:not(:empty))){visibility:hidden}
+#hud button{pointer-events:auto;background:#fff6d8;color:inherit;border:3px solid #3d1a10;border-radius:12px;padding:0 12px;font-size:14px}
+#panel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;text-align:center;background:#f8dd8ceb;overflow:auto}
+#panel[hidden]{display:none}
+#panel h1{margin:0;font-size:32px;line-height:1.1}
+#panel p{margin:0;white-space:pre-line}
+#go{background:#ff6a1f;color:#2a0f07;border:4px solid #3d1a10;border-radius:18px;padding:12px 32px;font-size:18px;font-weight:700}
+details{width:100%;max-width:300px;text-align:left;font-size:14px}
+summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:underline}
+details label{display:block;margin-bottom:6px}
+input{width:100%;height:32px;accent-color:#d04a0c}
+#wipe{background:none;color:inherit;border:0;text-decoration:underline;width:100%}
+</style>
+<main id="stage">
+  <canvas id="c" aria-label="下矿游戏画面"></canvas>
+  <div id="hud"><div><div id="depth">0 米</div><div id="count"></div></div><button id="mute" aria-pressed="false">声音：开</button></div>
+  <div id="panel">
+    <h1 id="title">能吃的星球</h1>
+    <p id="text">下去：别吵醒食材，左右躲开，越深越好
+上来：见到食材就钩，冰块别碰
+出来：等食材聚成一团，按住划一网，一个不漏有奖励
+
+前两段用鼠标、手指或左右方向键
+挥网要用鼠标或手指</p>
+    <button id="go">开始</button>
+    <details>
+      <summary>调手感</summary>
+      <label>下潜速度 <input id="speed" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
+      <label>滑的程度 <input id="slip" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+      <label>食材密度 <input id="dense" type="range" min="0.6" max="1.5" step="0.05" value="1"></label>
+      <button id="wipe">清空图鉴，重新看到黑影</button>
+    </details>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const W = 400, H = 700, M = 40;            // M: 每米多少像素
+const MAX_M = 80, GROUND = 610;            // 本趟最深、接东西时的地面高度
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// 食材：名字、宽、高、价值、最浅出现深度
+const FOODS = [
+  {n: '豌豆', s: 'pea', k: .31, w: 26, h: 26, v: 5, d: 0},
+  {n: '培根', s: 'bacon', k: .31, w: 52, h: 22, v: 10, d: 0},
+  {n: '香肠', s: 'sausage', k: .32, w: 66, h: 24, v: 20, d: 8},
+  {n: '扭结面包', s: 'pretzel', k: .28, w: 50, h: 40, v: 35, d: 24},
+  {n: '肉排', s: 'schnitzel', k: .33, w: 62, h: 42, v: 50, d: 40},
+  {n: '黑森林蛋糕', s: 'cake', k: .34, w: 52, h: 58, v: 90, d: 56},
+];
+const BOSS = {n: '巨型猪肘', s: 'knuckle', k: .52, w: 108, h: 120, v: 300, d: MAX_M};
+
+// 全部图形都是代码画的矢量图，开始时转成位图，画起来才快
+const SPR = /*SPRITES*/, img = {};
+const load = Promise.all(Object.entries(SPR).map(([key, [inner, x, y, w, h]]) => new Promise(done => {
+  const f = [...FOODS, BOSS].find(f => key.startsWith(f.s + '-')), z = key === 'mash' ? 2 : (f ? f.k : .45) * 4;
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = Math.ceil(w * z); c.height = Math.ceil(h * z);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); img[key] = {c, x, y, w, h}; done();
+  };
+  im.onerror = done;
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * z}" height="${h * z}" viewBox="${x} ${y} ${w} ${h}">${inner}</svg>`);
+})));
+function sprite(key, x, y, k, a = 0, sx = 1, sy = 1) {
+  const i = img[key]; if (!i) return;
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(k * sx, k * sy); g.drawImage(i.c, i.x, i.y, i.w, i.h); g.restore();
+}
+const known = f => save.seen.includes(f.n);
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const food = (f, mood, x, y, a = 0, z = 1, sx = 1, sy = 1) => sprite(f.s + '-' + (known(f) ? mood : 'dark'), x, y, f.k * z, a, sx, sy);
+const boing = v => v > 0 ? Math.sin(v * 14) * v * .45 : 0;   // 被钩住、喷出来时的弹跳
+
+// 存档只用来记住见过什么和最好成绩
+let save = {seen: [], best: 0};
+try { save = {...save, ...JSON.parse(localStorage.getItem('dig-v1') || '{}')}; } catch {}
+const store = () => { try { localStorage.setItem('dig-v1', JSON.stringify(save)); } catch {} };
+
+// 声音全部现场合成
+let ac = null, muted = false;
+function beep(f, t = .08, type = 'square', vol = .05, to = f) {
+  if (muted || !ac) return;
+  const o = ac.createOscillator(), a = ac.createGain(), n = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), n + t);
+  a.gain.setValueAtTime(vol, n); a.gain.exponentialRampToValueAtTime(.0001, n + t);
+  o.connect(a).connect(ac.destination); o.start(); o.stop(n + t);
+}
+
+let S;                                     // 这一趟的全部状态
+function reset() {
+  S = {mode: 'menu', x: W / 2, vx: 0, y: 0, cam: -260, things: [], tail: [], path: [], bits: [], pops: [],
+       air: [], got: [], missed: 0, waves: [], net: null, cool: 0, slow: 0, coins: 0, disp: 0, bestNet: 0, bagHit: 0, deepest: 0, t: 0, shake: 0, stop: 0, safe: 0, speed: 0, combo: 0};
+}
+function build() {
+  // 每一行都留一条走得通的空道，空道每行最多挪一格
+  const dense = +$('dense').value;
+  let lane = 2, y = 7 * M;
+  while (y < (MAX_M - 5) * M) {
+    const m = y / M, k = m / MAX_M;
+    if (Math.random() < .55) lane = clamp(lane + (Math.random() < .5 ? -1 : 1), 0, 4);
+    const slots = [0, 1, 2, 3, 4].filter(s => s !== lane).sort(() => Math.random() - .5);
+    const n = 1 + (Math.random() < .55 + k * .35) + (Math.random() < k * .45);
+    for (const s of slots.slice(0, n)) {
+      const cx = 40 + s * 80;
+      if (Math.random() < .13 + k * .1) {
+        S.things.push({hard: true, x: cx, x0: cx, y: y + rnd(-12, 12), w: 62, h: 30, move: 0, ph: 0});
+      } else {
+        const pool = FOODS.filter(f => m >= f.d);
+        const f = pool[Math.floor(Math.pow(Math.random(), .75) * pool.length)];
+        S.things.push({f, x: cx, x0: cx, y: y + rnd(-12, 12), w: f.w, h: f.h,
+          move: m > 35 && Math.random() < .35 ? rnd(12, 26) : 0, ph: rnd(0, 6)});
+      }
+    }
+    y += (118 - 14 * k) / dense;
+  }
+  S.things.push({f: BOSS, x: W / 2, x0: W / 2, y: MAX_M * M + 30, w: BOSS.w, h: BOSS.h, move: 0, ph: 0});
+}
+
+// 输入：手指/鼠标给目标位置，方向键推着目标走
+let aim = W / 2;
+const keys = {};
+const point = e => { const r = cv.getBoundingClientRect(); aim = clamp((e.clientX - r.left) / r.width * W, 14, W - 14); };
+addEventListener('pointermove', point);
+cv.addEventListener('pointerdown', point);
+
+// 挥网：按下开始，划出去的长度和时间都有限，松手就收网
+const NET_LEN = 270, NET_TIME = .5, NET_R = 30, NET_COOL = .65;
+// 手指会挡住网，所以触屏时网画在手指上方
+const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H - (e.pointerType === 'touch' ? 60 : 0)]; };
+let ptr = [W / 2, 400];                    // 网现在在哪，不挥的时候也一直显示
+for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { const [x, y] = at(e); ptr = [clamp(x, 0, W), clamp(y, 0, H)]; });
+cv.addEventListener('pointerdown', e => {
+  if (S.mode !== 'air' || S.net || S.cool > 0) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  S.net = {id: e.pointerId, pts: [at(e)], len: 0, t: 0, hits: [], close: false};
+  beep(500, .16, 'sine', .06, 1100);
+});
+addEventListener('pointermove', e => {
+  const n = S.net;
+  if (!n || n.close || e.pointerId !== n.id) return;
+  let [x, y] = at(e); const [px, py] = n.pts[n.pts.length - 1];
+  const d = Math.hypot(x - px, y - py); if (d < 2) return;
+  const left = NET_LEN - n.len;
+  if (d >= left) { x = px + (x - px) * left / d; y = py + (y - py) * left / d; n.close = true; }
+  n.len += Math.min(d, left); n.pts.push([x, y]);
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (S.net && e.pointerId === S.net.id) S.net.close = true; });
+const distSeg = (x, y, [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(x - ax - dx * k, y - ay - dy * k);
+};
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') keys.l = true;
+  else if (k === 'arrowright' || k === 'd') keys.r = true;
+  else return;
+  if (S.mode !== 'menu') e.preventDefault();
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') keys.l = false;
+  if (k === 'arrowright' || k === 'd') keys.r = false;
+});
+addEventListener('blur', () => { keys.l = keys.r = false; });
+
+function start() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+  reset(); build();
+  S.mode = 'down'; aim = W / 2;
+  $('panel').hidden = true;
+  document.activeElement?.blur();
+  beep(120, .25, 'sawtooth', .05, 60);
+}
+
+function bits(x, y, n, c = '#c9772d', p = 160) {
+  for (let i = 0; i < n; i++) S.bits.push({x, y, vx: rnd(-p, p), vy: rnd(-p, p), s: rnd(3, 8), life: rnd(.25, .6), c});
+}
+const pop = (x, y, s, big) => S.pops.push({x, y, s, big, life: big ? 1.3 : .8});
+const hit = (t, x, y, w, h) => Math.abs(t.x - x) < (t.w + w) / 2 && Math.abs(t.y - y) < (t.h + h) / 2;
+
+function hook(t) {
+  t.gone = true;
+  S.tail.push({f: t.f, x: t.x, y: t.y, px: t.x, py: t.y, safe: .5, pop: .7});
+  S.combo++;
+  bits(t.x, t.y, 10); S.shake = Math.min(12, 4 + t.f.v / 20); S.stop = .035;
+  beep(220 * Math.pow(1.06, Math.min(S.combo, 22)), .1, 'square', .06);
+}
+function turn(why) {
+  S.mode = 'up'; S.safe = .6; S.stop = .16; S.shake = 14; S.speed = 0;
+  pop(S.x, S.y - 40, why, true);
+  beep(90, .3, 'sawtooth', .08, 240);
+}
+
+function steer(dt) {
+  const slip = +$('slip').value;
+  if (keys.l || keys.r) aim = clamp(S.x + ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * 130, 14, W - 14);
+  else if (S.keyed) aim = S.x;
+  S.keyed = keys.l || keys.r;
+  const k = 95, damp = 2 * Math.sqrt(k) * (1.05 - slip * .6);   // 越滑，越容易冲过头
+  S.vx = clamp(S.vx + ((aim - S.x) * k - S.vx * damp) * dt, -900, 900);
+  S.x += S.vx * dt;
+  if (S.x < 14 || S.x > W - 14) { S.x = clamp(S.x, 14, W - 14); S.vx *= -.2; }
+}
+
+function moveTail(dt, up) {
+  // 尾巴是一串被拉着走的重物，拐弯时会甩出去
+  let ax = S.x, ay = S.y, gap = 22;
+  for (const p of S.tail) {
+    const vx = (p.x - p.px) * .965, vy = (p.y - p.py) * .9;
+    p.px = p.x; p.py = p.y;
+    p.x += vx; p.y += vy + (up ? 500 : 0) * dt * dt;
+    const len = gap + p.f.h / 2, dx = p.x - ax, dy = p.y - ay, d = Math.hypot(dx, dy) || 1;
+    if (d > len) { p.x = ax + dx / d * len; p.y = ay + dy / d * len; }
+    p.x = clamp(p.x, p.f.w / 2, W - p.f.w / 2);
+    p.safe -= dt; p.pop -= dt; ax = p.x; ay = p.y; gap = p.f.h / 2 + 5;
+  }
+}
+
+function dig(dt) {
+  const sp = +$('speed').value, down = S.mode === 'down', k = clamp(S.y / (MAX_M * M), 0, 1);
+  const top = down ? (250 + 130 * k) * sp : 300 * sp;
+  S.speed += (top - S.speed) * Math.min(1, dt * 4);
+  steer(dt);
+  S.y += (down ? 1 : -1) * S.speed * dt;
+  S.deepest = Math.max(S.deepest, S.y); S.safe -= dt;
+  const lastP = S.path[S.path.length - 1];
+  if (!lastP || Math.hypot(S.x - lastP.x, S.y - lastP.y) > 12) {
+    const i = S.path.length;
+    S.path.push({x: S.x, y: S.y, r: 17 + 3 * Math.sin(i * 2.1), t: S.t, drip: i % 6 === 3 ? (i % 12 === 3 ? 1 : -1) : 0, len: rnd(16, 34)});
+  }
+  if (Math.random() < .6) S.bits.push({x: S.x + rnd(-10, 10), y: S.y, vx: rnd(-70, 70), vy: down ? rnd(-140, -30) : rnd(30, 140), s: rnd(2, 5), life: .35, c: '#fff0bd'});
+  for (const t of S.things) if (t.move) t.x = t.x0 + Math.sin(S.t * 2 + t.ph) * t.move;
+  moveTail(dt, !down);
+
+  for (const t of S.things) {
+    if (t.gone || Math.abs(t.y - S.y) > 900) continue;
+    // 下去判定偏小（擦边算躲过），上来钩食材判定偏大（擦边算钩到）
+    if (hit(t, S.x, S.y, down || t.hard ? 16 : 46, 22)) {
+      if (down) {
+        if (t.hard) { t.gone = true; bits(t.x, t.y, 14, '#a9dcf0'); turn('撞上了，往回走！'); }
+        else { hook(t); turn(t.f === BOSS ? '到底了！全带走！' : '碰到了，往回走！'); }
+        return;
+      }
+      if (!t.hard) { hook(t); continue; }
+      if (S.safe < 0) {                    // 钻头撞硬块：掉最后一个
+        t.gone = true; S.safe = .5; S.speed *= .3; S.shake = 14; S.combo = 0;
+        bits(t.x, t.y, 16, '#a9dcf0'); beep(70, .2, 'sawtooth', .1, 40);
+        if (S.tail.length) drop(S.tail.length - 1);
+      }
+    }
+    if (!down && t.hard && !t.gone) {      // 尾巴蹭到硬块：蹭到的那个掉了
+      const i = S.tail.findIndex(p => p.safe < 0 && hit(t, p.x, p.y, p.f.w * .6, p.f.h * .6));
+      if (i >= 0) { S.shake = 8; S.combo = 0; bits(t.x, t.y, 8, '#a9dcf0'); beep(140, .16, 'sawtooth', .08, 50); drop(i); }
+    }
+  }
+  if (down && S.y > (MAX_M + 1) * M) turn('到底了！');
+  if (!down && S.y < 0) launch();
+}
+function drop(i) {
+  const [p] = S.tail.splice(i, 1);
+  pop(p.x, p.y, '掉了');
+  for (const q of S.tail) q.safe = Math.max(q.safe, .35);
+}
+
+function launch() {
+  S.mode = 'air'; S.shake = 18; S.t0 = S.t; S.keyed = false; S.pops = [];
+  bits(S.x, GROUND, 40, '#fff0bd', 420);
+  beep(160, .4, 'sawtooth', .09, 700);
+  // 分一到三波喷出来，最深处的好东西留到最后一波
+  const all = S.tail.reverse(), n = all.length, count = Math.max(1, Math.min(3, Math.ceil(n / 8)));
+  for (let i = 0; i < count; i++) S.waves.push(all.slice(Math.floor(i * n / count), Math.floor((i + 1) * n / count)));
+  S.tail = []; S.hole = S.x;
+  if (n) pop(W / 2, 110, '等它们聚拢，按住划一网！', true);
+}
+const LIFE = 2.7;                          // 一波从喷出到落地的秒数
+function spout() {
+  const w = S.waves.shift(), cx = rnd(130, W - 130), top = rnd(190, 290), spin = rnd(0, 6.3);
+  w.forEach((p, i) => {
+    // 最高点附近挤成一团，上升和下落时都是散开的
+    const ang = spin + i * 2.4, rad = w.length > 1 ? 10 + 30 * Math.sqrt(i / (w.length - 1)) : 0;
+    S.air.push({f: p.f, t: -i * .03, x: S.hole, y: GROUND, cx, top: top + Math.sin(ang) * rad,
+      tight: Math.cos(ang) * rad * 1.15, wide: (w.length > 1 ? i / (w.length - 1) - .5 : 0) * 350, a: 0, va: rnd(-1.4, 1.4), pop: .8, state: 'fly'});
+  });
+  S.shake = 14; bits(S.hole, GROUND, 24, '#fff0bd', 380); beep(200, .25, 'square', .06, 640);
+}
+const ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+function closeNet() {
+  const n = S.net, c = n.hits.length, [x, y] = n.pts[n.pts.length - 1];
+  S.net = null; S.cool = NET_COOL; S.ghost = {pts: n.pts, life: 1};
+  if (!c) { beep(180, .12, 'sine', .05, 90); return pop(x, y - 20, '空网'); }
+  const mul = c >= 5 ? 2 : c >= 3 ? 1.5 : 1, sum = Math.round(n.hits.reduce((v, h) => v + h.f.v, 0) * mul);
+  S.coins += sum; S.bestNet = Math.max(S.bestNet, c);
+  const fresh = [];
+  for (const h of n.hits) {
+    h.state = 'bag'; h.k = 0; h.bx = h.x; h.by = h.y; S.got.push(h.f);
+    if (!save.seen.includes(h.f.n)) { save.seen.push(h.f.n); fresh.push(h.f.n); }
+  }
+  if (fresh.length) store();
+  // 文字放在袋子上方，不盖住网和天上的食材
+  const py = 450, big = c >= 3;
+  S.pops = [];
+  pop(W / 2, py, (c > 1 ? '一网 ' + c + ' 个 ' : '') + '+' + sum + (mul > 1 ? '（×' + mul + '）' : ''), big);
+  fresh.forEach((s, i) => { pop(W / 2, py + 28 * (i + 1), '新！' + s, fresh.length < 3); setTimeout(() => beep(620 + 120 * i, .18, 'square', .06), 120 + i * 110); });
+  S.shake = Math.min(20, 4 + c * 2.5); S.stop = Math.min(.14, .03 + c * .02);
+  bits(x, y, 6 + c * 4, '#ff5a00', 120 + c * 40);
+  if (c >= 5) { beep(90, .5, 'sawtooth', .12, 45); beep(440, .4, 'square', .06, 880); }
+  else beep(300 + c * 60, .16, 'triangle', .14);
+}
+function fly(dt) {
+  S.cool -= dt; S.slow -= dt;
+  const flying = S.air.filter(a => a.state === 'fly');
+  if (S.waves.length && S.waves[0].length && S.t - S.t0 > .35 && flying.every(a => a.t > LIFE * .8)) spout();
+  for (const a of flying) {
+    a.t += dt; if (a.t < 0) continue;
+    a.pop -= dt;
+    const u = a.t / LIFE * 2 - 1;          // -1 喷出，0 最高点，1 落地
+    a.y = GROUND - (GROUND - a.top) * (1 - Math.pow(Math.abs(u), 2.8));
+    const gather = u < 0 ? ease((u + .75) / .55) : 1 - ease((u - .3) / .5);
+    const mid = S.hole + (a.cx - S.hole) * ease((u + 1) / .7), spread = ease((u + 1) / .3);
+    a.x = clamp(mid + spread * (a.tight * gather + a.wide * (1 - gather)), a.f.w / 2, W - a.f.w / 2);
+    a.a += a.va * dt;
+    if (u >= 1) { a.state = 'lost'; S.missed++; bits(a.x, GROUND, 5, '#fff0bd'); beep(110, .1, 'sawtooth', .03, 60); }
+  }
+  const n = S.net;
+  if (n) {
+    n.t += dt;
+    const tip = n.pts[n.pts.length - 1];
+    for (const a of flying) {
+      if (a.state !== 'fly' || a.t < .1) continue;
+      const reach = NET_R + (a.f.w + a.f.h) / 5;
+      if (!n.pts.some((q, i) => distSeg(a.x, a.y, n.pts[Math.max(0, i - 1)], q) < reach)) continue;
+      a.state = 'net'; n.hits.push(a); const c = n.hits.length;
+      a.ox = Math.cos(c * 2.4) * 7 * Math.sqrt(c); a.oy = Math.sin(c * 2.4) * 7 * Math.sqrt(c);
+      bits(a.x, a.y, 5); S.shake = Math.max(S.shake, 3); beep(330 * Math.pow(1.12, Math.min(c, 14)), .09, 'triangle', .12);
+      if (c === 5) S.slow = .16;           // 一网到五个：慢动作
+    }
+    for (const h of n.hits) { h.x += (tip[0] + h.ox - h.x) * Math.min(1, dt * 22); h.y += (tip[1] + h.oy - h.y) * Math.min(1, dt * 22); }
+    if (n.close || n.t > NET_TIME) closeNet();
+  }
+  for (const a of S.air) if (a.state === 'bag') {
+    a.k += dt / .4; const k = clamp(a.k, 0, 1), q = k * k;
+    a.x = a.bx + (W / 2 - a.bx) * q; a.y = a.by + (655 - a.by) * q - Math.sin(k * Math.PI) * 30;
+    if (k >= 1) { a.state = 'in'; S.bagHit = 1; }
+  }
+  if (S.t - S.t0 > .9 && !S.net && !S.waves.some(w => w.length) && S.air.every(a => a.state === 'in' || a.state === 'lost')) finish();
+}
+const PERFECT_MIN = 3, PERFECT_RATE = .5;  // 至少三个食材、一个不漏，多给一半金币
+function finish() {
+  S.mode = 'end';
+  const perfect = S.missed === 0 && S.air.length >= PERFECT_MIN, bonus = perfect ? Math.round(S.coins * PERFECT_RATE) : 0;
+  if (perfect) {
+    S.coins += bonus; S.stop = .12; S.shake = 22; S.pops = [];
+    S.pops.push({x: W / 2, y: 300, s: '完美！', size: 64, life: 1.8}, {x: W / 2, y: 362, s: '一个没漏，+' + bonus, size: 26, life: 1.8});
+    for (const c of ['#ff6a1f', '#7fbf3f', '#fff6d8']) bits(W / 2, 650, 26, c, 620);
+    [392, 494, 587, 784].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? .5 : .14, 'square', .07), i * 95));
+  }
+  const sum = S.coins, record = sum > save.best;
+  if (record) { save.best = sum; store(); }
+  const n = {}; S.got.forEach(f => n[f.n] = (n[f.n] || 0) + 1);
+  $('title').textContent = sum ? sum + ' 金币' : '空手而归';
+  $('text').textContent = [
+    perfect ? '完美奖励 +' + bonus : '',
+    '最深 ' + Math.min(MAX_M, Math.round(S.deepest / M)) + ' 米' + (S.missed ? '，漏掉 ' + S.missed + ' 个' : ''),
+    S.bestNet > 1 ? '最大一网 ' + S.bestNet + ' 个' : '',
+    Object.entries(n).map(([k, c]) => k + ' ×' + c).join('、'),
+    record ? '新纪录！' : '最好成绩 ' + save.best,
+    '见过的食材 ' + save.seen.length + ' / ' + (FOODS.length + 1)
+  ].filter(Boolean).join('\n');
+  $('go').textContent = '再来一次';
+  setTimeout(() => { if (S.mode === 'end') { $('panel').hidden = false; $('go').focus({preventScroll: true}); } }, perfect ? 1900 : 900);
+}
+
+function update(dt) {
+  S.t += dt;
+  if (S.mode === 'down' || S.mode === 'up') dig(dt);
+  else if (S.mode === 'air') fly(dt);
+}
+
+function draw(real) {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.setTransform(w / W, 0, 0, h / H, 0, 0);
+  g.clearRect(0, 0, W, H);
+  S.shake = Math.max(0, S.shake - real * 40);
+  if (!calm.matches) g.translate(rnd(-1, 1) * S.shake * .5, rnd(-1, 1) * S.shake * .5);
+
+  const under = S.mode === 'down' || S.mode === 'up';
+  const want = S.mode === 'down' ? S.y - 190 : S.mode === 'up' ? S.y - 400 : -GROUND;
+  S.cam = under ? S.cam + (want - S.cam) * Math.min(1, real * 6) : (S.mode === 'menu' ? -260 : -GROUND);
+  const c = S.cam;
+  g.save();
+  g.translate(0, -c);
+  // 天空和土豆泥地层
+  g.fillStyle = '#bfe6ef'; g.fillRect(-20, c - 20, W + 40, Math.max(0, -c + 40));
+  if (img.mash) for (let y = Math.max(0, Math.floor((c - 20) / 696)) * 696; y < c + H + 20; y += 696) g.drawImage(img.mash.c, -4, y, W + 8, 697);
+  if (c < 40) {                            // 地表：一坨一坨的土豆泥
+    for (const [col, dy] of [['#fff0bd', -5], ['#f8dd8c', 3]]) {
+      g.fillStyle = col; g.beginPath();
+      for (let x = -10, i = 0; x < W + 40; x += 34, i++) { g.moveTo(x + 24, 6 + dy); g.arc(x, 6 + dy, 22 + (i % 3) * 3, 0, 7); }
+      g.fill();
+    }
+  }
+  const deep = clamp((c + 350) / (MAX_M * M), 0, 1);   // 越深颜色越焦
+  g.fillStyle = `rgba(150,70,20,${deep * .28})`; g.fillRect(-20, Math.max(0, c - 20), W + 40, H + 40);
+  // 深度刻度
+  g.fillStyle = '#6b3a12'; g.font = '700 13px system-ui'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let m = Math.max(10, Math.ceil(c / M / 10) * 10); m * M < c + H; m += 10) {
+    g.fillRect(W - 58, m * M, 58, 2); g.fillText(m + ' 米', W - 8, m * M - 10);
+  }
+  // 勺子挖过的隧道，边上流着肉汁
+  const seen = S.path.filter(p => p.y > c - 60 && p.y < c + H + 60);
+  for (const [col, dr, dy] of [['#fff3c4', 6, -2], ['#d79a35', 1, 0], ['#edbf5c', -2, 4]]) {
+    g.fillStyle = col; g.beginPath();
+    for (const p of seen) { g.moveTo(p.x + p.r + dr, p.y + dy); g.arc(p.x, p.y + dy, p.r + dr, 0, 7); }
+    g.fill();
+  }
+  g.lineCap = 'round';
+  for (const p of seen) if (p.drip) {
+    const x = p.x + p.drip * (p.r - 2), l = p.len * clamp((S.t - p.t) * 1.2, 0, 1);
+    g.strokeStyle = '#8a3d12'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, p.y); g.lineTo(x, p.y + l); g.stroke();
+    if (l > 8) { g.strokeStyle = '#e79a55'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 2, p.y + 1); g.lineTo(x - 2, p.y + l * .5); g.stroke(); }
+  }
+  if (under) {
+    for (const t of S.things) {
+      if (t.gone || t.y < c - 100 || t.y > c + H + 100) continue;
+      if (t.hard) { sprite('ice', t.x, t.y, .33); continue; }
+      const br = calm.matches ? 0 : Math.sin(S.t * 3 + t.x0 + t.y) * .035;   // 睡着时在呼吸
+      food(t.f, 'sleep', t.x, t.y, Math.sin(t.y) * .14, 1, 1 - br, 1 + br);
+      if (known(t.f)) {
+        const q = calm.matches ? .3 : (S.t * .6 + t.y * .01) % 1;
+        g.globalAlpha = Math.min(1, (1 - q) * 2); sprite('zzz', t.x + t.w * .42 + q * 5, t.y - t.h * .5 - 4 - q * 12, .42); g.globalAlpha = 1;
+      }
+    }
+    g.strokeStyle = '#3d1a10'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(S.x, S.y);
+    for (const p of S.tail) g.lineTo(p.x, p.y);
+    g.stroke();
+    for (const p of [...S.tail].reverse()) { const q = boing(p.pop); food(p.f, 'shock', p.x, p.y, clamp((p.x - p.px) * .09, -.5, .5), 1.08, 1 + q, 1 - q); }
+    const dn = S.mode === 'down', jig = calm.matches ? 0 : Math.sin(S.t * 90) * .8;
+    g.save(); g.translate(S.x + jig, S.y); g.rotate((dn ? Math.PI : 0) + clamp(S.vx * .0012, -.6, .6) * (dn ? -1 : 1));
+    sprite('drill', 0, 16, .36); g.restore();
+  }
+  for (const b of S.bits) {
+    b.life -= real; b.x += b.vx * real; b.y += b.vy * real;
+    g.fillStyle = b.c; g.fillRect(b.x - b.s / 2, b.y - (S.mode === 'air' || S.mode === 'end' ? GROUND : 0) - b.s / 2, b.s, b.s);
+  }
+  g.restore();
+  S.bits = S.bits.filter(b => b.life > 0);
+
+  if (S.mode === 'air' || S.mode === 'end') {
+    for (const a of S.air) {
+      if (a.state === 'in' || a.state === 'lost' || a.t < 0) continue;
+      const z = a.state === 'fly' ? 1 : a.state === 'net' ? .75 : .75 - .4 * clamp(a.k, 0, 1);
+      const q = boing(a.pop), known_ = a.state === 'bag' ? 'meh' : 'shock';
+      food(a.f, known_, a.x, a.y, Math.sin(a.a) * .5, z * 1.25, 1 - q, 1 + q);
+    }
+    if (S.mode === 'air') {
+      const trail = (pts, alpha) => {      // 网扫过的地方
+        g.save(); g.globalAlpha = alpha; g.lineCap = g.lineJoin = 'round';
+        g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q));
+        g.strokeStyle = '#ff5a00'; g.lineWidth = NET_R * 2; g.stroke(); g.restore();
+      };
+      if (S.ghost) { S.ghost.life -= real * 3; if (S.ghost.life > 0) trail(S.ghost.pts, .4 * S.ghost.life); else S.ghost = null; }
+      if (S.net) trail(S.net.pts, .4);
+      const [x, y] = S.net ? S.net.pts[S.net.pts.length - 1] : ptr, ready = S.net || S.cool <= 0;
+      g.save(); g.translate(x, y); g.lineCap = 'butt';
+      g.beginPath(); g.arc(0, 0, NET_R, 0, 7); g.fillStyle = ready ? '#ffffff99' : '#ffffff55'; g.fill();
+      g.save(); g.clip(); g.strokeStyle = ready ? '#ff5a00' : '#8a8a84'; g.lineWidth = 2; g.beginPath();
+      for (let i = -2; i <= 2; i++) { g.moveTo(i * 12, -NET_R); g.lineTo(i * 12, NET_R); g.moveTo(-NET_R, i * 12); g.lineTo(NET_R, i * 12); }
+      g.stroke(); g.restore();
+      const ring = (c, w, to) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, NET_R, -Math.PI / 2, -Math.PI / 2 + to * Math.PI * 2); g.stroke(); };
+      ring('#fff', 14, 1); ring('#3d1a10', 10, 1); ring(ready ? '#ff5a00' : '#8a8a84', 6, 1);
+      if (!ready) ring('#ff5a00', 6, 1 - S.cool / NET_COOL);   // 转满一圈就能再挥
+      g.restore();
+    }
+    // 袋子：掉进去一个就弹一下
+    S.bagHit = Math.max(0, S.bagHit - real * 5);
+    // 刚进袋的三个从袋口探出头，一脸认命
+    const inBag = S.air.filter(a => a.state === 'in'), k = S.bagHit * .12;
+    inBag.slice(-3).forEach((a, i, l) => food(a.f, 'meh', W / 2 + (i - (l.length - 1) / 2) * 30, 640 - Math.min(16, a.f.h * .2) + S.bagHit * 5, (i - (l.length - 1) / 2) * .16, .95));
+    sprite('bag', W / 2, 668, .72, 0, 1 + k, 1 - k);
+    g.fillStyle = '#3d1a10'; g.font = '800 20px system-ui,"PingFang SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(inBag.length, W / 2 - 4, 674);
+  }
+  const off = under ? c : 0;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const p of S.pops) {
+    p.life -= real; p.y -= (p.size ? 12 : 40) * real;
+    g.font = `800 ${p.size || (p.big ? 26 : 17)}px system-ui,"PingFang SC",sans-serif`;
+    const half = g.measureText(p.s).width / 2 + 6, x = clamp(p.x, half, W - half), y = clamp(p.y - off, 70, H - 20);
+    g.lineWidth = p.size > 40 ? 10 : 5; g.strokeStyle = '#fff6d8'; g.strokeText(p.s, x, y);
+    g.fillStyle = '#3d1a10'; g.fillText(p.s, x, y);
+  }
+  S.pops = S.pops.filter(p => p.life > 0);
+
+  S.disp = S.coins - S.disp < 1 ? S.coins : S.disp + (S.coins - S.disp) * Math.min(1, real * 7);
+  cv.style.cursor = '';
+  $('depth').textContent = under ? Math.max(0, Math.round(S.y / M)) + ' 米' : S.mode === 'air' || S.mode === 'end' ? Math.round(S.disp) + ' 金币' : '';
+  $('count').textContent = under && S.tail.length ? '钩住 ' + S.tail.length : '';
+}
+
+let last = 0, acc = 0;
+const STEP = 1 / 120;
+function frame(now) {
+  const real = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (S.stop > 0) S.stop -= real;          // 打中时短暂停顿
+  else for (acc += real * (S.slow > 0 ? .25 : 1); acc >= STEP; acc -= STEP) update(STEP);
+  draw(real);
+  requestAnimationFrame(frame);
+}
+$('go').addEventListener('click', () => load.then(start));
+$('wipe').addEventListener('click', e => { save.seen = []; store(); e.currentTarget.textContent = '图鉴已清空'; });
+$('mute').addEventListener('click', e => {
+  muted = !muted; e.currentTarget.textContent = '声音：' + (muted ? '关' : '开'); e.currentTarget.setAttribute('aria-pressed', muted); e.currentTarget.blur();
+});
+reset();
+requestAnimationFrame(frame);
+window.dig = {get s() { return S; }, aim: x => { aim = x; }};   // 方便测试
+}
+</script>
+</body>
+</html>
