@@ -95,4 +95,4 @@ R('    <button id="go">开始</button>\n','    <button id="go">开始</button>\n
 R("#go:hover{","#book{min-width:132px;min-height:46px;border:0;border-radius:23px;background:#d8382c;color:#fffaf0;font-size:21px;padding:0 22px;box-shadow:0 4px 8px #5a220840}\n#book:hover{background:#e4493a}\n#book:active{transform:translateY(2px)}\n#panel.sheet #book{position:absolute;right:32px;top:28px;min-width:0;min-height:44px;font-size:18px;padding:0 15px}\n#go:hover{")
 R("$('go').addEventListener('click', () => load.then(start));","$('go').addEventListener('click', () => load.then(start));\n$('book').addEventListener('click', () => load.then(openBook));")
 R("e.currentTarget.textContent = '图鉴已清空';","minis.clear(); e.currentTarget.textContent = '图鉴已清空';")
-R("window.dig = {SOUR,","window.dig = {get book() { return B; }, cell, pageOf, SOUR,")
+R("window.dig = {ZONES,","window.dig = {get book() { return B; }, cell, pageOf, ZONES,")

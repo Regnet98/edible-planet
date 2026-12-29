@@ -1,6 +1,6 @@
 # 圣诞版、最好版（传说）、酸菜神秘层、烤焦层、会往下逃的传说食材、新食材弹窗
 DEX=json.load(open('dex.json'))
-for k in 'sb': ART['mash_'+k]='data:image/jpeg;base64,'+base64.b64encode(open(f'mash_{k}.jpg','rb').read()).decode()
+for k in 'sbcr': ART['mash_'+k]='data:image/jpeg;base64,'+base64.b64encode(open(f'mash_{k}.jpg','rb').read()).decode()
 s=re.sub(r"const LINE = \{.*?\};\n","const DEX = "+json.dumps(DEX,ensure_ascii=False)+";   // 名字：[一句话, 介绍]\n",s,count=1,flags=re.S)
 R("const NUR = FOODS[2],","""// 只长在酸菜层里的
 const SOUR = [
@@ -8,19 +8,40 @@ const SOUR = [
   {n: '酸黄瓜', s: 'gurke', k: .27, w: 60, h: 28, v: 70, d: 60},
   {n: '黑麦酸面包', s: 'brot', k: .27, w: 44, h: 40, v: 80, d: 60},
 ];
+const CHEESE = [
+  {n: '大孔芝士', s: 'emm', k: .27, w: 56, h: 38, v: 70, d: 60},
+  {n: '布里芝士', s: 'brie', k: .27, w: 54, h: 34, v: 75, d: 60},
+  {n: '马苏里拉球', s: 'mozz', k: .28, w: 42, h: 42, v: 65, d: 60},
+];
+const BREAD = [
+  {n: '可颂', s: 'crois', k: .27, w: 58, h: 34, v: 60, d: 60},
+  {n: '法棍', s: 'bagu', k: .28, w: 66, h: 24, v: 55, d: 60},
+  {n: '贝果', s: 'bagel', k: .27, w: 42, h: 40, v: 60, d: 60},
+  {n: '肉桂卷', s: 'roll', k: .27, w: 42, h: 40, v: 65, d: 60},
+];
+const BALL = {n: '肉丸', s: 'ball', k: .29, w: 40, h: 38, v: 25, d: 20}, ONLY = [...SOUR, ...CHEESE, ...BREAD];
+// 三种神秘层：名字、贴图、里面的食材、边的颜色、字的颜色
+const ZONES = {
+  sour: {n: '酸菜层', tex: 'mash_s', foods: SOUR, edge: ['rgba(60,70,10,.35)', '#5d7a22', '#93b542', '#e2ec9c'], ink: '#3c4a0c'},
+  cheese: {n: '芝士层', tex: 'mash_c', foods: CHEESE, edge: ['rgba(120,70,0,.35)', '#b8780e', '#f0b62a', '#fff2b0'], ink: '#6a3c04'},
+  bread: {n: '面包层', tex: 'mash_r', foods: [...BREAD, FOODS[4], SOUR[2]], edge: ['rgba(90,40,10,.35)', '#8e4712', '#cf7f24', '#ffdc9c'], ink: '#5c2a0a'},
+};
+const zoneOf = f => SOUR.includes(f) ? 'sour' : CHEESE.includes(f) ? 'cheese' : BREAD.includes(f) || f.s === 'pretzel' ? 'bread' : '';
 const NUR = FOODS[2],""")
-R("const FULL = [...FOODS, BOSS],","const FULL = [...FOODS, BOSS, ...SOUR],")
-SK=dict(pea=('黄豌豆','','泪珠豌豆','圣诞豌豆'),bacon=('粉培根','加长培根','伊比利亚火腿','圣诞培根'),nur=('慕尼黑白香肠','加长纽伦堡','松露香肠','圣诞纽伦堡'),thu=('血肠','加长图林根','和牛香肠','圣诞图林根'),pretzel=('巧克力扭结','','鱼子酱扭结','圣诞扭结'),schnitzel=('辣味肉排','','维也纳小牛排','圣诞肉排'),cake=('草莓蛋糕','双层蛋糕','萨赫蛋糕','圣诞蛋糕'),knuckle=('','','金箔猪肘','圣诞猪肘'),kraut=('','','香槟酸菜','圣诞酸菜'),gurke=('','','施普雷林区酸黄瓜','圣诞酸黄瓜'),brot=('','','威斯特法伦黑面包','圣诞黑面包'))
+R("const FULL = [...FOODS, BOSS],","const FULL = [...FOODS, BOSS, ...SOUR, BALL, ...CHEESE, ...BREAD],")
+SK=dict(pea=('黄豌豆','','泪珠豌豆','圣诞豌豆'),bacon=('粉培根','加长培根','伊比利亚火腿','圣诞培根'),nur=('慕尼黑白香肠','加长纽伦堡','松露香肠','圣诞纽伦堡'),thu=('血肠','加长图林根','和牛香肠','圣诞图林根'),pretzel=('巧克力扭结','','鱼子酱扭结','圣诞扭结'),schnitzel=('辣味肉排','','维也纳小牛排','圣诞肉排'),cake=('草莓蛋糕','双层蛋糕','萨赫蛋糕','圣诞蛋糕'),knuckle=('红烧猪肘','','金箔猪肘','圣诞猪肘'),kraut=('紫甘蓝酸菜','','香槟酸菜','圣诞酸菜'),gurke=('辣味酸黄瓜','','施普雷林区酸黄瓜','圣诞酸黄瓜'),brot=('核桃黑面包','','威斯特法伦黑面包','圣诞黑面包'),
+ ball=('番茄肉丸','','驼鹿肉丸','圣诞肉丸'),emm=('红切达','','洞藏格吕耶尔','圣诞大孔芝士'),brie=('蓝纹芝士','','松露布里','圣诞布里'),mozz=('烟熏马苏里拉','','布拉塔','圣诞马苏里拉'),crois=('巧克力可颂','','夏朗德黄油可颂','圣诞可颂'),bagu=('芝麻法棍','','总统府法棍','圣诞法棍'),bagel=('全味贝果','','三文鱼贝果','圣诞贝果'),roll=('抹茶卷','','藏红花卷','圣诞肉桂卷'))
 SKN={f'{a}_{t}':v[i] for i,t in enumerate('clbx') for a,v in SK.items() if v[i]}
 s=re.sub(r"const SKINS = \{.*?\};","const SKINS = "+json.dumps(SKN,ensure_ascii=False)+";",s,count=1)
-R("const ALL = [...FOODS, BOSS].map","const ALL = [...FOODS, BOSS, ...SOUR].map")
-_n=set(DEX); _g=set(SKN.values())|{'豌豆','培根','纽伦堡香肠','图林根香肠','扭结面包','肉排','黑森林蛋糕','巨型猪肘','酸菜球','酸黄瓜','黑麦酸面包'}; assert _n==_g,(_n^_g)
+R("const ALL = [...FOODS, BOSS].map","const ALL = [...FOODS, BOSS, ...SOUR, BALL, ...CHEESE, ...BREAD].map")
+_n=set(DEX); _g=set(SKN.values())|{'豌豆','培根','纽伦堡香肠','图林根香肠','扭结面包','肉排','黑森林蛋糕','巨型猪肘','酸菜球','酸黄瓜','黑麦酸面包','肉丸','大孔芝士','布里芝士','马苏里拉球','可颂','法棍','贝果','肉桂卷'}; assert _n==_g,(_n^_g)
 # 价钱：换色、加长 ×2，圣诞 ×2.5，传说 ×4 再加 200
 R("v: f.v * (body ? 2 : 1) *","v: (body === 'b' ? f.v * 4 + 200 : body === 'x' ? Math.round(f.v * 2.5) : f.v * (body ? 2 : 1)) *")
 s=s.replace("(body ? 'schnitzel_c-' : 'schnitzel-')","(body ? 'schnitzel_' + body + '-' : 'schnitzel-')").replace("body ? 'schnitzel_c-idle' :","body ? 'schnitzel_' + body + '-idle' :")
 R("  SPR[s + '-dark'] = [long ? bk + '?' : f.s + '?', '', ...box, d]; SPR[s + '-darkwatch'] = [long ? bk + '?' : f.s + '?', f.s + '-peek', ...box, d];","  const dark = long ? [bk + '?', box] : body === 'b' ? [skin('idle', ''), box] : [f.s + '?', base.slice(2, 6)];\n  SPR[s + '-dark'] = [dark[0], '', ...dark[1], d]; SPR[s + '-darkwatch'] = [dark[0], f.s + '-peek', ...dark[1], d];")
-R("got = ['c', 'l'].filter(b => save.seen.includes(SKINS[f.s + '_' + b]) && m >= skinD(f.s + '_' + b));","got = ['c', 'l', 'x'].filter(b => SKINS[f.s + '_' + b] && save.seen.includes(SKINS[f.s + '_' + b]) && m >= skinD(f.s + '_' + b));\n  if (SOUR.includes(f) && save.seen.includes(f.n) && !save.seen.includes(SKINS[f.s + '_x']) && Math.random() < BAL.神秘层.圣诞) return special(f, 'x');")
+R("got = ['c', 'l'].filter(b => save.seen.includes(SKINS[f.s + '_' + b]) && m >= skinD(f.s + '_' + b));","got = ['c', 'l', 'x'].filter(b => SKINS[f.s + '_' + b] && save.seen.includes(SKINS[f.s + '_' + b]) && m >= skinD(f.s + '_' + b));\n  if (ONLY.includes(f) && save.seen.includes(f.n)) { const no = ['c', 'x'].filter(b => !save.seen.includes(SKINS[f.s + '_' + b])); if (no.length && Math.random() < BAL.神秘层.新皮肤) return special(f, any(no)); }")
 s=s.replace(", knuckle_c: 900}","}")
+R("const pool = FOODS.map(","const pool = [...FOODS, BALL].map(")
 # ---- 炫彩的问号 ----
 R("function jelly(f, kind, x, y, k, a, sx, sy) {","""const RB = document.createElement('canvas'), rq = RB.getContext('2d');
 function rainbow(key, x, y, k, a, sx, sy) {   // 把形状染成会流动的彩虹
@@ -42,20 +63,24 @@ R("  if (known(f)) return sprite(f.s + '-' + mood, x, y, k, a, sx, sy);","  if (
 # ---- 铺地图：神秘层、传说食材 ----
 R("const last3 =","const last3 =") if False else None
 R("  let first = null;\n  for (const at of [low","""  // 神秘层：一片一片的黑影，进去才知道是什么
-  const Z = BAL.神秘层, Y = BAL.传说; S.myst = []; let za = Math.max(Z.最浅, usual * rnd(...Z.第一片));
-  for (let i = 0; i < 8; i++) { S.myst.push({a: Math.round(za), b: Math.round(za + Z.多长), lit: 0, open: false}); za += Z.多长 + rnd(...Z.再隔); }
+  const Z = BAL.神秘层, Y = BAL.传说; S.myst = []; let za = Math.max(Z.最浅, usual * rnd(...(Math.random() < Z.出现 ? Z.第一片 : Z.没出时))); const kinds = Object.keys(ZONES).sort(() => Math.random() - .5);
+  for (let i = 0; i < 8; i++) { S.myst.push({t: kinds[i % 3], a: Math.round(za), b: Math.round(za + Z.多长), lit: 0, open: false}); za += Z.多长 + rnd(...Z.再隔); }
   S.gen.leg = (save.met ? Math.max(Y.最浅, 40 - Math.log(1 - Math.random()) * Y.平均隔 * Y.空局 ** (save.dry | 0)) : Math.max(45, low * rnd(...Y.第一次))) * M;
   let first = null;
   for (const at of [low""")
-R("[...FULL.filter(f => !save.seen.includes(f.n)).map(f => ({f, d: f.d, base: true})),\n    ...Object.keys(SKINS).filter(q => !save","[...FULL.filter(f => !SOUR.includes(f) && !save.seen.includes(f.n)).map(f => ({f, d: f.d, base: true})),\n    ...Object.keys(SKINS).filter(q => !q.endsWith('_b') && !SOUR.some(f => q.startsWith(f.s)) && !save")
+R("[...FULL.filter(f => !save.seen.includes(f.n)).map(f => ({f, d: f.d, base: true})),\n    ...Object.keys(SKINS).filter(q => !save","[...FULL.filter(f => !ONLY.includes(f) && !save.seen.includes(f.n)).map(f => ({f, d: f.d, base: true})),\n    ...Object.keys(SKINS).filter(q => !q.endsWith('_b') && !ONLY.some(f => q.slice(0, -2) === f.s) && !save")
 R("  let {y, lane, beer = BAL.冰啤酒.从 * M} = S.gen;","  let {y, lane, beer = BAL.冰啤酒.从 * M} = S.gen; const inMyst = m => S.myst.find(z => m >= z.a && m < z.b);")
 R("    if (S.fresh.some(q => q.f === BOSS)) S.gen.met = true;","""    const zone = inMyst(m); if (zone && m < zone.a + BAL.神秘层.开头空) { y += gapAt(m) / dense; continue; }   // 刚进去看不清，先空一段
-    if (y >= S.gen.leg && !(S.fresh.length && y >= S.fresh[0].at)) {   // 传说食材：独占一排，就在空道上，追得到
-      const all = Object.keys(SKINS).filter(q => q.endsWith('_b')).map(q => FULL.find(f => f.s === q.slice(0, -2))).filter(f => save.seen.includes(f.n) && f.d <= m * 1.3 && (f !== BOSS || m >= f.d)), no = all.filter(f => !save.seen.includes(SKINS[f.s + '_b'])), list = no.length ? no : all, f = special(list[Math.floor(Math.random() * list.length)], 'b');
-      S.things.push({f, legend: true, x: 40 + lane * 80, x0: 40 + lane * 80, y, w: f.w, h: f.h, move: 0, ph: rnd(0, 6), lane}); S.gen.leg = y + (150 - Math.log(1 - Math.random()) * BAL.传说.平均隔) * M; y += gapAt(m) / dense; continue;
+    if (!zone && y >= S.gen.leg && !(S.fresh.length && y >= S.fresh[0].at)) {   // 传说食材：独占一排，就在空道上，追得到
+      const all = Object.keys(SKINS).filter(q => q.endsWith('_b')).map(q => FULL.find(f => f.s === q.slice(0, -2))).filter(f => zoneOf(f) ? true : save.seen.includes(f.n) && f.d <= m * 1.3 && (f !== BOSS || m >= f.d)).filter((f, _, a) => { const lead = S.lead ??= Math.random() < BAL.传说.带路; return !!zoneOf(f) === (lead && !S.myst.some(z => z.b < m && z.b > m - 160)) || !a.some(q => !!zoneOf(q) === lead); }), no = all.filter(f => !save.seen.includes(SKINS[f.s + '_b'])), list = no.length ? no : all, f = special(list[Math.floor(Math.random() * list.length)], 'b');
+      S.things.push({f, legend: true, x: 40 + lane * 80, x0: 40 + lane * 80, y, w: f.w, h: f.h, move: 0, ph: rnd(0, 6), lane}); const kind = zoneOf(f.base); S.lead = undefined;
+      if (kind) {                            // 带路的：它一出现，前面一定接着它那一层
+        const a = Math.round(m + BAL.传说.带路隔几米); S.myst = S.myst.filter(z => z.b < m || z.a > a + BAL.神秘层.多长 + 200); S.myst.push({t: kind, a, b: a + BAL.神秘层.多长, lit: 0, open: false}); S.myst.sort((p, q) => p.a - q.a);
+      }
+      S.gen.leg = y + (150 - Math.log(1 - Math.random()) * BAL.传说.平均隔) * M; y += gapAt(m) / dense; continue;
     }
     if (S.fresh.some(q => q.f === BOSS)) S.gen.met = true;""")
-R("dress(pickFood(m), m); thing(","dress(zone && Math.random() < BAL.神秘层.酸的占 ? SOUR[Math.floor(Math.random() * 3)] : pickFood(m), m); thing(")
+R("dress(pickFood(m), m); thing(","dress(zone && Math.random() < BAL.神秘层.占 ? ZONES[zone.t].foods[Math.floor(Math.random() * ZONES[zone.t].foods.length)] : pickFood(m), m); thing(")
 R("    if (m > 30 && free.size > 3 && Math.random() < .10","    if (!zone && m > 30 && free.size > 3 && Math.random() < .10")
 # ---- 追 ----
 R("// 会动的厨具\n","""// 传说食材：看见你就跳起来，冒红色感叹号，然后顺着空道往下钻，比你慢一点，追一段就能追上
@@ -91,10 +116,10 @@ R("save.deep = 0; save.recent = [];","save.deep = 0; save.met = false; save.dry 
 R("raw['mash' + Math.min(z, 3)]","z > 3 ? raw.mash_b : raw['mash' + z]")
 R("g.fillStyle = `rgba(92,52,20,${Math.min(.34, (z - 3) * .09)})`;","g.fillStyle = `rgba(20,4,2,${Math.min(.4, (z - 4) * .08)})`;")
 R("g.fillStyle = '#4a1424'; g.fillText(z * BAL.地层.每几米 + ' 米', 14, z * ZONE - 34);","g.fillStyle = '#4a1424'; g.fillText(z * BAL.地层.每几米 + ' 米' + (z === 4 ? '  烤焦了' : ''), 14, z * ZONE - 34);")
-R("  // 深度刻度\n  g.fillStyle = '#6b3a12';","""  for (const z of S.myst || []) if (z.a * M < c + H + 40 && z.b * M > c - 40) {   // 酸菜层
-    mystPath(z); g.save(); g.clip(); for (let y = Math.floor((c - 20) / 696) * 696; y < c + H + 20; y += 696) if (raw.mash_s) g.drawImage(raw.mash_s, -4, y, W + 8, 697); g.restore();
-    for (const [col, w] of [['rgba(60,70,10,.35)', 18], ['#5d7a22', 12], ['#93b542', 7], ['#e2ec9c', 2.5]]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; mystPath(z); g.stroke(); }   // 边上一圈菜叶
-    g.font = '30px StarCN,system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,250,220,.95)'; g.shadowBlur = 8; g.fillStyle = '#3c4a0c'; g.fillText('酸菜层', 14, z.a * M + 40); g.shadowBlur = 0;
+R("  // 深度刻度\n  g.fillStyle = '#6b3a12';","""  for (const z of S.myst || []) if (z.a * M < c + H + 40 && z.b * M > c - 40) {   // 神秘层的底
+    const K = ZONES[z.t]; mystPath(z); g.save(); g.clip(); for (let y = Math.floor((c - 20) / 696) * 696; y < c + H + 20; y += 696) if (raw[K.tex]) g.drawImage(raw[K.tex], -4, y, W + 8, 697); g.restore();
+    for (const [col, w] of K.edge.map((c, i) => [c, [18, 12, 7, 2.5][i]])) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; mystPath(z); g.stroke(); }   // 边上一圈
+    g.font = '30px StarCN,system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,250,220,.95)'; g.shadowBlur = 8; g.fillStyle = K.ink; g.fillText(K.n, 14, z.a * M + 40); g.shadowBlur = 0;
   }
   // 深度刻度
 """)
@@ -105,7 +130,7 @@ R("function draw(real) {","""function mystPath(z) {                       // 神
 }
 function mystDark(real) {                    // 没进去之前：一片黑，飘着问号；钻头一进去，从钻头往外亮开
   for (const z of S.myst || []) {
-    if (!z.open && S.mode === 'down' && S.y + 10 > z.a * M) { z.open = true; pop(S.x, S.y + 90, '原来是酸菜层！', true); S.shake = 9; play('tada', .5, {rate: 1.2}); }
+    if (!z.open && S.mode === 'down' && S.y + 10 > z.a * M) { z.open = true; pop(S.x, S.y + 90, '原来是' + ZONES[z.t].n + '！', true); S.shake = 9; play('tada', .5, {rate: 1.2}); }
     if (z.open) z.lit = Math.min(1, z.lit + real * (calm.matches ? 9 : 1.7)); if (z.lit >= 1 || z.a * M > S.cam + H + 40 || z.b * M < S.cam - 40) continue;
     const c = S.cam, top = Math.max(z.a * M - 20, c - 20); g.save(); mystPath(z); g.clip();
     if (z.open) { g.beginPath(); g.rect(-30, c - 30, W + 60, H + 60); g.moveTo(S.x + 24 + 820 * z.lit * z.lit, S.y); g.arc(S.x, S.y, 24 + 820 * z.lit * z.lit, 0, Math.PI * 2, true); g.clip('evenodd'); }
@@ -177,4 +202,4 @@ function drawReveal(q) {
   g.globalAlpha = clamp(1 - u / .3, 0, 1); g.fillStyle = '#fffdf2'; g.fillRect(-30, -30, W + 60, H + 60); g.globalAlpha = 1;   // 亮相那一下的闪光
 }
 """+s[j:]
-R("window.dig = {BAL,","window.dig = {SOUR, SKINS, DEX, tier, BAL,")
+R("window.dig = {BAL,","window.dig = {ZONES, zoneOf, CHEESE, BREAD, BALL, SOUR, SKINS, DEX, tier, BAL,")

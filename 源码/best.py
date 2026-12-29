@@ -88,7 +88,7 @@ def xmas(only=''):
             q=max(cs,key=len)[:,0].astype(float)/S+np.array([s.b[0],s.b[1]]); mid=BOX[n][1]+BOX[n][3]*(.62 if n not in('f_cake','f_knuckle') else .66); q=q[q[:,1]>mid]; q=q[np.argsort(q[:,0])]
             if len(q)>40:
                 gx=np.arange(q[:,0].min()+2,q[:,0].max()-2,2.); lo=np.array([q[np.abs(q[:,0]-a)<2.5][:,1].max() if (np.abs(q[:,0]-a)<2.5).any() else np.nan for a in gx]); ok=~np.isnan(lo); L=list(zip(gx[ok],lo[ok]))
-                put(s,LineString(L).buffer(1.5),[(0,'#0a2a10'),(.5,'#1e6a2c'),(1,'#8acc80')],1,shadow=.4,iw=.4); step=(20 if n!='f_nurn' else 14); u=0; last=L[0]; j=0
+                sg=[[L[0]]]; [sg[-1].append(p) if abs(p[1]-q[1])<9 and p[0]-q[0]<7 else sg.append([p]) for q,p in zip(L,L[1:])]; put(s,unary_union([LineString(z).buffer(1.5) for z in sg if len(z)>1]),[(0,'#0a2a10'),(.5,'#1e6a2c'),(1,'#8acc80')],1,shadow=.4,iw=.4); step=(20 if n!='f_nurn' else 14); u=0; last=L[0]; j=0
                 for p_ in L[2:]:
                     u+=math.hypot(p_[0]-last[0],p_[1]-last[1]); last=p_
                     if u>step: u=0; c_=BU[j%5]; j+=1; put(s,Point(p_[0],p_[1]+2).buffer(5.6 if n!='f_nurn' else 4),[(0,c_),(.3,c_),(.6,c_),(.85,'#fff0d0'),(1,'#ffffff')],1.1,gloss=1.3,tight=1.6,shadow=.5,iw=.7,ink='#3a1018')

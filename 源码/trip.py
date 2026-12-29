@@ -1,15 +1,37 @@
 # 新图鉴（硬卡纸封面、木桌、柔光、活页环、卷着翻的纸）和回餐厅的过场
 def jpg(n): return 'data:image/jpeg;base64,'+base64.b64encode(open(n,'rb').read()).decode()
 for k in('bk_table','bk_paper','tr_bg'): ART[k]=jpg(k+'.jpg')
-for k in('bk_cover','bk_shell','bk_card','bk_slot','bk_ring','bk_globe','tr_door'): ART[k]=uri(Image.open(k+'.png').convert('RGBA'),86)
+for k in('bk_cover','bk_shell','bk_card','bk_slot','bk_ring','bk_globe','bk_btn','tr_door'): ART[k]=uri(Image.open(k+'.png').convert('RGBA'),86)
 def swap(a,b,new):
     global s
     assert s.count(a)==1,(s.count(a),a); i=s.index(a); j=s.index(b,i); s=s[:i]+new+s[j:]
-R("const PX = 26, PY = 94, PW = 348, PH = 590,","const PX = 36, PY = 74, PW = 330, PH = 590,")
+R("const PX = 26, PY = 94, PW = 348, PH = 590,","const PX = 43, PY = 74, PW = 326, PH = 590,")
 R("const PAPER = [['#fff3dc', '#f3dfb8'], ['#ffe4c4', '#f8c79a'], ['#e2f1d6', '#bcdcb4'], ['#3a1450', '#160a34']], TABC = ['#c29a68', '#e2553a', '#1f7a48', '#8a3ac0'];","const TINT = [null, '#ffdcb8', '#d6ecc8', '#3a2168'], TABC = ['#b98a52', '#c8482f', '#2c6e47', '#6a3a94'];")
 swap("let globe = null;","const LOCKED =","")
 s=s.replace("德国星球","土豆泥星球")
-swap("const LOCKED =","function openBook() {","""const LOCKED = [[104, 530, 36], [201, 552, 42], [298, 530, 36]];
+swap("const LOCKED =","function openBook() {","""const LOCKED = [[108, 530, 36], [207, 552, 42], [306, 530, 36]];
+// 书页：每个品级十二个一页，放不下就接着下一页
+const PG = [0, 1, 2, 3].flatMap(lv => { const l = kindOf(lv), o = []; for (let i = 0; i < l.length; i += 12) o.push({lv, list: l.slice(i, i + 12), all: l, no: i / 12 + 1, of: Math.ceil(l.length / 12)}); return o; }), pageOf = n => PG[n].list, lvOf = n => n < 0 ? n : PG[n].lv;
+const NAT = /*NAT*/, NN = {de: '德国', es: '西班牙', fr: '法国', it: '意大利', at: '奥地利', ch: '瑞士', se: '瑞典', us: '美国', jp: '日本', gb: '英国', cn: '中国'};
+const natOf = n => NAT[n] || 'de';
+function flag(c, x, y, w) {                  // 小国旗，左上角在 x, y
+  const h = c === 'ch' ? w * .82 : w * .66, R = (a, b, p, q, col) => { g.fillStyle = col; g.fillRect(x + a * w, y + b * h, p * w + .2, q * h + .2); }; g.save(); g.shadowColor = 'rgba(60,24,8,.5)'; g.shadowBlur = 3 * SC; g.shadowOffsetY = 1.2 * SC; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - .8, y - .8, w + 1.6, h + 1.6, 2.4); g.fill(); g.restore(); g.save(); g.beginPath(); g.roundRect(x, y, w, h, 1.8); g.clip();
+  const H3 = (a, b, c_) => { R(0, 0, 1, .334, a); R(0, .333, 1, .334, b); R(0, .666, 1, .334, c_); }, V3 = (a, b, c_) => { R(0, 0, .334, 1, a); R(.333, 0, .334, 1, b); R(.666, 0, .334, 1, c_); };
+  if (c === 'de') H3('#231f20', '#d5231c', '#f8c62c'); else if (c === 'at') H3('#d8242c', '#ffffff', '#d8242c'); else if (c === 'es') { R(0, 0, 1, 1, '#c8181e'); R(0, .25, 1, .5, '#fbc21a'); R(.24, .38, .11, .24, '#b0381c'); } else if (c === 'fr') V3('#1f3f94', '#ffffff', '#e02a34'); else if (c === 'it') V3('#12904a', '#ffffff', '#d42c38');
+  else if (c === 'se') { R(0, 0, 1, 1, '#1668ac'); R(.28, 0, .15, 1, '#fccb1a'); R(0, .39, 1, .22, '#fccb1a'); } else if (c === 'ch') { R(0, 0, 1, 1, '#d8202a'); R(.42, .18, .16, .64, '#fff'); R(.24, .40, .52, .20, '#fff'); } else if (c === 'jp') { R(0, 0, 1, 1, '#fff'); g.fillStyle = '#c41a3a'; g.beginPath(); g.arc(x + w / 2, y + h / 2, h * .31, 0, 7); g.fill(); }
+  else if (c === 'us') { for (let i = 0; i < 7; i++) R(0, i / 7, 1, 1 / 7, i % 2 ? '#fff' : '#c22a3c'); R(0, 0, .44, .572, '#33397a'); g.fillStyle = '#fff'; for (let i = 0; i < 9; i++) g.fillRect(x + w * (.07 + (i % 3) * .13), y + h * (.09 + Math.floor(i / 3) * .16), w * .045, w * .045); }
+  else if (c === 'cn') { R(0, 0, 1, 1, '#de2a1e'); g.fillStyle = '#ffde28'; const st = (a, b, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .4 : r; g.lineTo(x + a * w + Math.cos(t) * q, y + b * h + Math.sin(t) * q); } g.fill(); }; st(.2, .3, h * .21); for (const [a, b] of [[.38, .12], [.45, .25], [.45, .42], [.38, .55]]) st(a, b, h * .08); }
+  else if (c === 'gb') { R(0, 0, 1, 1, '#26357a'); const L = (a, b, p, q, lw, col) => { g.strokeStyle = col; g.lineWidth = lw * h; g.beginPath(); g.moveTo(x + a * w, y + b * h); g.lineTo(x + p * w, y + q * h); g.stroke(); }; L(0, 0, 1, 1, .22, '#fff'); L(1, 0, 0, 1, .22, '#fff'); L(0, 0, 1, 1, .08, '#d02030'); L(1, 0, 0, 1, .08, '#d02030'); L(.5, 0, .5, 1, .34, '#fff'); L(0, .5, 1, .5, .34, '#fff'); L(.5, 0, .5, 1, .2, '#d02030'); L(0, .5, 1, .5, .2, '#d02030'); }
+  g.restore();
+}
+function leftPage(a = 1) {                   // 摊开时左边那一页：和右边连在一起，露出一条边
+  g.save(); g.globalAlpha = a; g.fillStyle = '#8c2c22'; g.fillRect(-20, PY - 8, PX + 24, PH + 16); g.fillStyle = 'rgba(255,220,190,.14)'; g.fillRect(-20, PY - 8, PX + 24, 1.5);
+  g.save(); g.beginPath(); g.rect(-20, PY, PX + 20, PH); g.clip(); if (raw.bk_paper) { g.translate(PX - 6, 0); g.scale(-1, 1); g.drawImage(raw.bk_paper, 0, PY, PW, PH); } g.restore();
+  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(60,24,10,.62)'; g.beginPath(); g.arc(PX - 20, PY + 52 + i * 97, 3.6, 0, 7); g.fill(); } g.restore();
+}
+function gutter(a = 1) {                     // 中缝往里凹
+  g.save(); g.globalAlpha = a; const q = g.createLinearGradient(PX - 32, 0, PX + 26, 0); q.addColorStop(0, 'rgba(70,26,8,0)'); q.addColorStop(.44, 'rgba(70,26,8,.30)'); q.addColorStop(.53, 'rgba(60,20,6,.55)'); q.addColorStop(.60, 'rgba(70,26,8,.28)'); q.addColorStop(1, 'rgba(70,26,8,0)'); g.fillStyle = q; g.fillRect(PX - 32, PY, 58, PH); g.restore();
+}
 function banner(x, y, h) {                   // 插在星球上的德国旗，轻轻飘
   g.strokeStyle = '#4a2a16'; g.lineWidth = 4.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y - h); g.stroke(); g.strokeStyle = '#d8a468'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - .6, y); g.lineTo(x + 1.4, y - h); g.stroke();
   const w = h * .86, H3 = h * .17, t = calm.matches ? 0 : S.t * 3.4, wave = u => Math.sin(u * 5.5 - t) * 3.4 * u;
@@ -19,37 +41,37 @@ function banner(x, y, h) {                   // 插在星球上的德国旗，�
 }
 const leaf = () => { g.beginPath(); g.roundRect(PX, PY, PW, PH, [3, 13, 13, 3]); };
 function drawPage(n) {
-  const dark = n === 3, ink = dark ? '#ffe9b8' : '#4a2416', sub = dark ? '#c4a8e0' : '#8a5a42', no = 'rgba(0,0,0,0)';
+  const lv = lvOf(n), dark = lv === 3, ink = dark ? '#ffe9b8' : '#4a2416', sub = dark ? '#c4a8e0' : '#8a5a42', no = 'rgba(0,0,0,0)';
   g.save(); leaf(); g.clip(); if (raw.bk_paper) g.drawImage(raw.bk_paper, PX, PY, PW, PH);
-  if (TINT[n]) { g.globalCompositeOperation = 'multiply'; g.fillStyle = TINT[n]; g.fillRect(PX, PY, PW, PH); g.globalCompositeOperation = 'source-over'; }
+  if (TINT[lv]) { g.globalCompositeOperation = 'multiply'; g.fillStyle = TINT[lv]; g.fillRect(PX, PY, PW, PH); g.globalCompositeOperation = 'source-over'; }
   if (dark) { const h = g.createRadialGradient(PX + 90, PY + 60, 20, PX + 120, PY + 160, 460); h.addColorStop(0, 'rgba(190,130,255,.30)'); h.addColorStop(1, 'rgba(20,4,50,.35)'); g.fillStyle = h; g.fillRect(PX, PY, PW, PH); g.globalAlpha = .07; g.fillStyle = hues(PX, PY, PX + PW, PY + PH, calm.matches ? 0 : S.t * 30); g.fillRect(PX, PY, PW, PH); g.globalAlpha = 1; }
   for (let i = 0; i < 6; i++) { const y = PY + 52 + i * 97; g.fillStyle = 'rgba(60,24,10,.62)'; g.beginPath(); g.arc(PX + 11, y, 3.6, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(PX + 11.4, y + .7, 4, .3, 2); g.stroke(); }   // 打的孔
   if (n < 0) {
-    label('星球', NX + 4, PY + 36, 31, ink, no); const bob = calm.matches ? 0 : Math.sin(S.t * 1.5) * 4, y = 252 + bob, x = NX + 4;
+    label('星球', NX + 7, PY + 36, 31, ink, no); const bob = calm.matches ? 0 : Math.sin(S.t * 1.5) * 4, y = 252 + bob, x = NX + 7;
     g.save(); g.globalAlpha = .34; g.filter = 'none'; const sh = g.createRadialGradient(x + 10, 372, 6, x + 10, 372, 96); sh.addColorStop(0, 'rgba(70,30,10,.9)'); sh.addColorStop(1, 'rgba(70,30,10,0)'); g.translate(0, 372 * .8); g.scale(1, .2); g.fillStyle = sh; g.fillRect(x - 110, 372 - 110, 230, 220); g.restore();
     banner(x + 26, y - 78, 54); if (raw.bk_globe) g.drawImage(raw.bk_globe, x - 125, y - 143, 250, 267);
     label('土豆泥星球', x, 402, 29, ink, no); const have = ALL.filter(q => save.seen.includes(q)).length; box(x - 90, 422, 180, 12, 6); g.fillStyle = 'rgba(90,40,16,.22)'; g.fill(); box(x - 89, 423, Math.max(10, 178 * have / ALL.length), 10, 5); g.fillStyle = '#c8482f'; g.fill(); label('食材 ' + have + ' / ' + ALL.length + '，点开看看', x, 453, 18, sub, no);
     LOCKED.forEach(([a, b, r]) => { const s_ = g.createRadialGradient(a + 5, b + 9, r * .6, a + 5, b + 9, r * 1.25); s_.addColorStop(0, 'rgba(60,24,10,.4)'); s_.addColorStop(1, 'rgba(60,24,10,0)'); g.fillStyle = s_; g.fillRect(a - r * 1.4, b - r * 1.4, r * 3, r * 3); const q = g.createRadialGradient(a - r * .4, b - r * .5, 2, a, b, r); q.addColorStop(0, '#7a5a86'); q.addColorStop(.35, '#35203f'); q.addColorStop(1, '#140a1a'); g.fillStyle = q; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); label('?', a, b + 1, r * 1.05, '#ffe9d0', no); });
     label('还没发现的星球', x, 622, 18, sub, no);
   } else {
-    const list = pageOf(n), got = list.filter(e => save.seen.includes(e.n)).length; label(TIER[n].n + '  ' + got + ' / ' + list.length, NX + 4, PY + 30, 25, ink, no);
+    const list = pageOf(n), P = PG[n], got = P.all.filter(e => save.seen.includes(e.n)).length; label(TIER[lv].n + '  ' + got + ' / ' + P.all.length, NX + 7, PY + 28, 25, ink, no); if (P.of > 1) label('第 ' + P.no + ' 页，共 ' + P.of + ' 页', NX + 7, PY + PH - 14, 14, sub, no);
     list.forEach((e, i) => {
       const [x, y] = cell(i), on = save.seen.includes(e.n), c = mini(e), z = 86; if (dark && on) g.globalAlpha = .92; const bg = raw[on ? 'bk_card' : 'bk_slot']; if (bg) g.drawImage(bg, x - 57, y - 55, 116, 112); g.globalAlpha = 1;
-      if (on) { g.save(); g.shadowColor = 'rgba(80,34,10,.45)'; g.shadowBlur = 7 * SC; g.shadowOffsetX = 2 * SC; g.shadowOffsetY = 4 * SC; g.drawImage(c, x - z / 2, y - z / 2, z, z); g.restore(); if (n === 3) twinkle(x, y, 38, 3); }
-      else if (n === 3) { prism(c, x, y, z * .92, i); label('?', x, y, 36, '#fff', 'rgba(40,0,50,.9)'); }
+      if (on) { g.save(); g.shadowColor = 'rgba(80,34,10,.45)'; g.shadowBlur = 7 * SC; g.shadowOffsetX = 2 * SC; g.shadowOffsetY = 4 * SC; g.drawImage(c, x - z / 2, y - z / 2, z, z); g.restore(); if (dark) twinkle(x, y, 38, 3); flag(natOf(e.n), x + 25, y - 41, 18); }
+      else if (dark) { prism(c, x, y, z * .92, i); label('?', x, y, 36, '#fff', 'rgba(40,0,50,.9)'); }
       else { g.globalAlpha = .9; g.drawImage(c, x - z * .45, y - z * .45, z * .9, z * .9); g.globalAlpha = 1; label('?', x, y + 2, 34, '#fff3e0', 'rgba(8,2,14,1)'); }
       const nm = on ? e.n : '？？？'; let fs = 17; g.font = fs + 'px StarCN,system-ui,sans-serif'; fs = Math.min(fs, fs * 100 / g.measureText(nm).width); label(nm, x, y + 60, fs, on ? ink : sub, no);
     });
   }
   g.restore();
 }
-const cell = i => [PX + 69 + (i % 3) * 101, PY + 106 + Math.floor(i / 3) * 124];
+const cell = i => [PX + 67 + (i % 3) * 101, PY + 100 + Math.floor(i / 3) * 127];
 let SC = 1; const sheet = document.createElement('canvas'), sg = sheet.getContext('2d');
 function rings(back) {                       // 六个活页环
-  if (raw.bk_ring) for (let i = 0; i < 6; i++) g.drawImage(raw.bk_ring, PX - 22, PY + 52 + i * 97 - 13, 40, 19);
+  if (raw.bk_ring) for (let i = 0; i < 6; i++) g.drawImage(raw.bk_ring, PX - 25, PY + 52 + i * 97 - 14, 42, 20);
 }
 function tabs(only) {                        // 右边露出来的标签
-  for (let i = 0; i < 4; i++) { const on = i === B.page; if (only !== undefined && on !== only) continue; const y = PY + 54 + i * 96, w = on ? 32 : 25, x = PX + PW - 5; g.save(); g.shadowColor = 'rgba(50,18,6,.45)'; g.shadowBlur = 6 * SC; g.shadowOffsetX = 2 * SC; g.shadowOffsetY = 3 * SC; g.fillStyle = TABC[i]; g.beginPath(); g.roundRect(x, y, w, 80, [0, 9, 9, 0]); g.fill(); g.restore(); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, 'rgba(0,0,0,.28)'); q.addColorStop(.35, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(0,0,0,.08)'); g.fillStyle = q; g.beginPath(); g.roundRect(x, y, w, 80, [0, 9, 9, 0]); g.fill(); [...TIER[i].n].forEach((c, k) => label(c, x + 5 + (w - 5) / 2, y + 28 + k * 23, 19, '#fff3dc', 'rgba(0,0,0,0)')); }
+  for (let i = 0; i < 4; i++) { const on = i === lvOf(B.page); if (only !== undefined && on !== only) continue; const y = PY + 54 + i * 96, w = on ? 30 : 24, x = PX + PW - 5; g.save(); g.shadowColor = 'rgba(50,18,6,.45)'; g.shadowBlur = 6 * SC; g.shadowOffsetX = 2 * SC; g.shadowOffsetY = 3 * SC; g.fillStyle = TABC[i]; g.beginPath(); g.roundRect(x, y, w, 80, [0, 9, 9, 0]); g.fill(); g.restore(); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, 'rgba(0,0,0,.28)'); q.addColorStop(.35, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(0,0,0,.08)'); g.fillStyle = q; g.beginPath(); g.roundRect(x, y, w, 80, [0, 9, 9, 0]); g.fill(); [...TIER[i].n].forEach((c, k) => label(c, x + 5 + (w - 5) / 2, y + 28 + k * 23, 19, '#fff3dc', 'rgba(0,0,0,0)')); }
 }
 function curl(paint, e, stiff) {             // 把一页卷着翻过去：切成一条一条，按弯度投影，再打光
   const th = e * Math.PI * (stiff ? .98 : 1.02), N = stiff ? 14 : 30, bend = stiff ? 0 : 1.15 * Math.sin(e * Math.PI), pad = 12, sw = (PW + pad) * SC, sh = (PH + pad * 2) * SC, cy = PY + PH * .42;
@@ -74,6 +96,7 @@ function curl(paint, e, stiff) {             // 把一页卷着翻过去：切�
 }
 const shade = (x, y, w, h, r, a) => { g.save(); g.shadowColor = `rgba(58,22,6,${a})`; g.shadowBlur = r * SC; g.shadowOffsetX = r * .42 * SC; g.shadowOffsetY = r * .55 * SC; g.fillStyle = '#6a2018'; g.beginPath(); g.roundRect(x, y, w, h, 10); g.fill(); g.restore(); };
 function cover() { if (raw.bk_cover) g.drawImage(raw.bk_cover, PX - 11, PY - 12, PW + 24, PH + 24); }
+const stiffNow = () => B.from === -2 || B.page === -2;
 function drawBook(real) {
   B.t += real; B.f = Math.min(1, B.f + real / (B.page === -2 || B.from === -2 ? .85 : .62)); const e = calm.matches ? 1 : ease(B.f), closed = B.page === -2; SC = cv.width / W;
   if (raw.bk_table) g.drawImage(raw.bk_table, 0, 0, W, H);
@@ -82,26 +105,35 @@ function drawBook(real) {
   const body = () => { if (raw.bk_shell) g.drawImage(raw.bk_shell, PX - 11, PY - 12, PW + 24, PH + 24); for (let i = 4; i > 0; i--) { g.fillStyle = i % 2 ? '#d8c29a' : '#f4e6c8'; g.beginPath(); g.roundRect(PX + 2, PY + i * .8, PW + i * 1.3, PH - i * .4, [3, 13, 13, 3]); g.fill(); } };
   if (closed && B.f >= 1) cover();
   else {
-    body(); const lo = B.dir > 0 ? B.page : B.from; if (lo >= -1 || B.f < 1) { if (B.page >= 0 || B.from >= 0) tabs(false); }
+    const kk = B.from !== -2 && !closed || B.f >= 1 ? 1 : clamp(((B.dir > 0 ? e : 1 - e) - .86) / .1, 0, 1); body(); if (kk > 0) leftPage(kk); const lo = B.dir > 0 ? B.page : B.from; if (lo >= -1 || B.f < 1) { if (B.page >= 0 || B.from >= 0) tabs(false); }
     if (B.f >= 1) drawPage(B.page);
     else { const stiff = B.from === -2 || B.page === -2, under_ = B.dir > 0 ? B.page : B.from, top = B.dir > 0 ? B.from : B.page; drawPage(under_); if (!stiff || (B.dir > 0 ? e : 1 - e) > .5) rings(); curl(top === -2 ? cover : () => drawPage(top), B.dir > 0 ? e : 1 - e, stiff); }
-    if (B.page >= 0) tabs(true); if (B.f >= 1) rings();
+    if (kk > 0) { gutter(kk); if (B.f >= 1 || !stiffNow()) rings(); } if (B.page >= 0) tabs(true);
   }
   // 窗光也洒在书上，四周暗一点点
   const l = g.createLinearGradient(20, 60, 330, 640); l.addColorStop(0, 'rgba(255,246,220,.20)'); l.addColorStop(.45, 'rgba(255,240,205,.05)'); l.addColorStop(1, 'rgba(60,20,8,.16)'); g.fillStyle = l; g.beginPath(); g.roundRect(PX - 7, PY - 8, PW + 14, PH + 16, 11); g.fill(); g.restore();
-  const v = g.createRadialGradient(150, 250, 220, 190, 340, 520); v.addColorStop(0, 'rgba(50,20,6,0)'); v.addColorStop(1, 'rgba(50,20,6,.42)'); g.fillStyle = v; g.fillRect(-10, -10, W + 20, H + 20);
+  g.save(); g.globalCompositeOperation = 'soft-light'; const sun = g.createLinearGradient(-150, 550, 550, -150); for (const [a, b] of [[0, 0], [.10, 0], [.15, .75], [.29, .75], [.34, .05], [.37, .05], [.42, .85], [.60, .85], [.65, .05], [.68, .05], [.73, .7], [.86, .7], [.92, 0], [1, 0]]) sun.addColorStop(a, `rgba(255,248,214,${b * .44})`); g.fillStyle = sun; g.fillRect(-10, -10, W + 20, H + 20); g.restore();   // 阳光从左上角 45 度照下来
+  const v = g.createRadialGradient(120, 180, 300, 170, 300, 640); v.addColorStop(0, 'rgba(50,20,6,0)'); v.addColorStop(1, 'rgba(50,20,6,.30)'); g.fillStyle = v; g.fillRect(-10, -10, W + 20, H + 20);
   g.save(); g.shadowColor = 'rgba(58,22,6,.4)'; g.shadowBlur = 6 * SC; g.shadowOffsetY = 3 * SC; box(12, 12, 84, 42, 12); g.fillStyle = '#fbf0d8'; g.fill(); g.restore(); label(closed ? '返回' : B.page < 0 ? '合上' : '星球', 54, 33, 19, '#4a2416', 'rgba(0,0,0,0)');
   if (closed && B.t > .7) { g.globalAlpha = calm.matches ? 1 : .66 + .3 * Math.sin(B.t * 3); label('点一下翻开', NX, 688, 18, '#fff6e2', 'rgba(50,18,6,.95)'); g.globalAlpha = 1; }
   if (B.card) { B.card.t += real; drawReveal(B.card); }
 }
 """)
 R("B = {page: -1, from: 'cover', dir: 1, f: 0, t: 0, card: null};","B = {page: -2, from: -2, dir: 1, f: 1, t: 0, card: null};"); R("play('swing', .7, {rate: .8}); minis.clear(); }","play('thump', .5, {rate: .9}); minis.clear(); }")
-R("if (to < -1) return closeBook();","if (to < -2) return closeBook();"); R("B.f = 0; play('swing', .6, {rate: 1.1}); }","B.f = 0; play('swing', .6, {rate: to === -2 || B.from === -2 ? .75 : 1.1}); if (to === -2) setTimeout(() => play('thump', .6, {rate: .8}), 700); }")
-R("return flip(B.page < 0 ? -2 : -1);\n  if (B.page < 0) { if (Math.hypot(x - NX, y - 264) < 112 || Math.abs(x - NX) < 110 && y > 365 && y < 455)","return flip(B.page === -2 ? -3 : B.page < 0 ? -2 : -1);\n  if (B.page === -2) return x > PX - 10 && x < PX + PW + 14 && y > PY - 12 && y < H ? flip(-1) : undefined;\n  if (B.page < 0) { if (Math.hypot(x - NX - 4, y - 252) < 122 || Math.abs(x - NX) < 110 && y > 375 && y < 468)")
-R("if (y > PY - 40 && y < PY + 10) { const i = Math.floor((x - PX - 10) / 82); if (i >= 0 && i < 4) flip(i); return; }","if (x > PX + PW - 12) { const i = Math.floor((y - PY - 46) / 96); if (i >= 0 && i < 4) flip(i); return; }")
+R("if (to < -1) return closeBook();","if (to < -2) return closeBook();"); R("to > 3) return;","to >= PG.length) return;")
+R("const pageOf = lv =>","const kindOf = lv =>")
+R("/*NAT*/",json.dumps(json.load(open('nat.json')),ensure_ascii=False))
+R("B.f = 0; play('swing', .6, {rate: 1.1}); }","B.f = 0; play('swing', .6, {rate: to === -2 || B.from === -2 ? .75 : 1.1}); if (to === -2) setTimeout(() => play('thump', .6, {rate: .8}), 700); }")
+R("return flip(B.page < 0 ? -2 : -1);\n  if (B.page < 0) { if (Math.hypot(x - NX, y - 264) < 112 || Math.abs(x - NX) < 110 && y > 365 && y < 455)","return flip(B.page === -2 ? -3 : B.page < 0 ? -2 : -1);\n  if (B.page === -2) return x > PX - 10 && x < PX + PW + 14 && y > PY - 12 && y < H ? flip(-1) : undefined;\n  if (B.page < 0) { if (Math.hypot(x - NX - 7, y - 252) < 122 || Math.abs(x - NX) < 110 && y > 375 && y < 468)")
+R("if (y > PY - 40 && y < PY + 10) { const i = Math.floor((x - PX - 10) / 82); if (i >= 0 && i < 4) flip(i); return; }","if (x > PX + PW - 12) { const i = Math.floor((y - PY - 46) / 96); if (i >= 0 && i < 4) flip(PG.findIndex(p => p.lv === i)); return; }")
 R("if (B.page - Math.sign(dx) >= -1)","if (B.page - Math.sign(dx) >= -2)")
 R("B.card ? B.card = null : flip(B.page < 0 ? -2 : -1);","B.card ? B.card = null : flip(B.page === -2 ? -3 : B.page < 0 ? -2 : -1);"); R("&& !B.card && B.page >= 0) flip(B.page - 1);","&& !B.card && B.page >= -1) flip(B.page - 1);")
 R("const cv = $('c'), g = cv.getContext('2d');","const cv = $('c'); let g = cv.getContext('2d');")
+# 介绍卡上也标国旗
+R("label(K.n, NX, Y + 26, 19, K.tagInk || '#fffaf0', no);","label(K.n, NX, Y + 26, 19, K.tagInk || '#fffaf0', no); SC = cv.width / W; flag(natOf(f.n), X + 22, Y + 17, 27); g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '15px StarCN,system-ui,sans-serif'; g.fillStyle = K.sub; g.fillText(NN[natOf(f.n)], X + 55, Y + 27);")
+# “图鉴”按钮：一本小书
+s=re.sub(r"#book\{min-width:132px;.*?#panel\.sheet #book\{[^}]*\}","#book{width:168px;height:66px;border:0;background:var(--btn) center/100% 100% no-repeat;color:#fff3dc;font-size:22px;letter-spacing:.08em;padding:0 0 13px 52px;text-shadow:0 1px 0 #5a0f0c,0 2px 5px #4a0a08aa;transition:transform .12s,filter .12s}\n#book:hover{transform:translateY(-3px) rotate(-1.2deg);filter:brightness(1.07)}\n#book:active{transform:translateY(2px) scale(.97)}\n#panel.sheet #book{position:absolute;right:24px;top:20px;width:112px;height:44px;min-height:0;font-size:16px;padding:0 0 9px 33px}",s,count=1,flags=re.S)
+R("window.dig = {goHome,","document.documentElement.style.setProperty('--btn', 'url(' + ART.bk_btn + ')');\nwindow.dig = {goHome,") if False else None
 # ---- 回餐厅的过场 ----
 R("function draw(real) {","""let TR = null;                               // 过场。t：第几秒
 const T_ = {jump: .75, fly: 2.35, land: 3.25, open: 3.9, pour: 5.3, end: 5.9}, DOOR = [173.6, 482, 54.9];   // 门洞：左边、上边、宽
@@ -168,6 +200,6 @@ R("  if (B) drawBook(real);\n","  if (TR) drawTrip(real); if (B) drawBook(real);
 R("  reset(); build();\n","  TR = null; $('home').hidden = true; reset(); build();\n")
 R("  $('go').textContent = '再来一次';","  $('go').textContent = '再来一次'; $('home').hidden = false;")
 R('    <button id="go">开始</button>\n','    <div id="row"><button id="home" hidden>回餐厅</button><button id="go">开始</button></div>\n')
-R("#book{min-width:132px;","#row{display:flex;align-items:center;gap:8px}\n#home{height:62px;padding:0 15px;border:0;border-radius:20px;background:linear-gradient(#8a3a22,#6a2615);color:#fff1d8;font-size:21px;box-shadow:0 4px 8px #5a220850,inset 0 1px 0 #ffffff40}\n#home:hover{filter:brightness(1.08)}\n#home:active{transform:translateY(2px)}\n#home[hidden]{display:none}\n#panel.sheet #home:not([hidden])+#go{width:188px;font-size:27px}\n#book{min-width:132px;")
+R("#book{width:168px;","#row{display:flex;align-items:center;gap:8px}\n#home{height:62px;padding:0 15px;border:0;border-radius:20px;background:linear-gradient(#8a3a22,#6a2615);color:#fff1d8;font-size:21px;box-shadow:0 4px 8px #5a220850,inset 0 1px 0 #ffffff40}\n#home:hover{filter:brightness(1.08)}\n#home:active{transform:translateY(2px)}\n#home[hidden]{display:none}\n#panel.sheet #home:not([hidden])+#go{width:188px;font-size:27px}\n#book{width:168px;")
 R("$('book').addEventListener('click', () => load.then(openBook));","$('book').addEventListener('click', () => load.then(openBook));\n$('home').addEventListener('click', goHome);")
-R("window.dig = {get book()","window.dig = {goHome, get trip() { return TR; }, get book()")
+R("window.dig = {get book()","document.documentElement.style.setProperty('--btn', 'url(' + ART.bk_btn + ')');\nwindow.dig = {goHome, PG, get trip() { return TR; }, get book()")

@@ -4,8 +4,8 @@ SPB={}
 XB=json.load(open('boxes.json'))
 for n,(im,box,f,q) in F.CAST.items():
   for t in 'cbx':
-    if not os.path.exists(f'{im}_{t}.png') or n+t=='knucklec': continue
-    bx=XB[im+'_x'] if t=='x' else box; b0=small(f'{im}_{t}'); ART[f'{n}_{t}']=uri(b0,82); SPB[f'{n}_{t}']=dict(a=f'{n}_{t}',box=list(bx),d=[0,0])
+    if not os.path.exists(f'{im}_{t}.png'): continue
+    bx=XB[im+'_x'] if t=='x' else XB.get(im+'_'+t,box) if t=='b' else box; b0=small(f'{im}_{t}'); ART[f'{n}_{t}']=uri(b0,82); SPB[f'{n}_{t}']=dict(a=f'{n}_{t}',box=list(bx),d=[0,0])
     if n=='schnitzel':
         for st,L in dict(sleep=[(-27,-14,.84,14),(30,-16,.84,40)],shock=[(66,-56,.8,14)],idle=[(32,-20,1.02,14)]).items():
             b=b0; l0=small('f_lemon')

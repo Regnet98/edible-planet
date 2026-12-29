@@ -2,6 +2,7 @@
 from faces import *
 import faces as F
 MO=dict(thu=(66,-4,10.5,11,-4),nur=(31,13,8.5,8.5,0),pea=(8,35,11.5,11.5,0),bacon=(-23,43,12,12,0),pretzel=(-1,-50,11.5,9.5,0),schnitzel=(2,32,15,12,0),cake=(-13,53,11,11.5,-4),knuckle=(1,84,21,14,0),kraut=(0,28,12,10,0),gurke=(43,33,9.5,8,0),brot=(0,30,14,10.5,0))
+MO.update({n:(*F.NF[n][2],F.NF[n][0][2]*.8,F.NF[n][0][2]*.72,0) for n in F.NF})
 PAIR={**{n:EYES[n] for n in MO},'schnitzel':[(-28,-12,21,22,-5),(32,-20,21,22,5)]}
 def glasses(n,dy=0,rot=0): # 一副墨镜：黑镜片，一道反光
     (x1,y1,a1,b1,_),(x2,y2,a2,b2,_)=PAIR[n]; r=max(a1,a2)*.35+min(a1,a2)*.65; r=max(r,12.5)*1.24; cx,cy=(x1+x2)/2,(y1+y2)/2; d=max(math.hypot(x2-x1,y2-y1)/2,r*1.02); an=math.degrees(math.atan2(y2-y1,x2-x1)); i=uid('g')

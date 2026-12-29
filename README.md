@@ -49,7 +49,7 @@ python game.py
 - `heat.py`：热度、冰啤酒、冒汽的铁锅、食材逃跑、升级查表；`hot_art.py`、`sfx_heat.py`：对应的图和声音
 - `air.py`：空中点网、尾巴、叉子、每局三个新食材、每 200 米换场景；`beer_art.py`：玻璃杯啤酒和烧红的锅
 - `dex.py`：神秘层、烤焦层、传说食材的追逐、弹窗；`dex.json`：每种食材的介绍；`sour.py`、`best.py`、`zones2.py`：酸味食材、传说版和圣诞版、两种新地层的图
-- `book.py`：图鉴
+- `book.py`、`trip.py`：图鉴、回餐厅的过场；`soft.py`、`bookart.py`、`house.py`：柔光渲染器，书、星球和木屋的图；`more.py`、`zones3.py`：肉丸、芝士、面包和两种新神秘层；`nat.json`：每种食材的国旗
 - `flow.py`：一局的流程、障碍物、出现概率、音乐开关；`tools.py`：厨具和黑果冻的画法；`music.py`：背景音乐和钻头声
 - `测试/upgrade.py`：检查每项升级只影响自己、存盘后还在
 - `测试/odds.py`：统计真实地图里每个深度出什么
@@ -65,3 +65,5 @@ python game.py
 ## 字体
 
 得意黑（Smiley Sans），SIL 开源字体许可，可以商用。许可原文在 `源码/fonts` 里。
+
+`源码/table_src.webp`（木桌）来自 Poly Haven 的 Brown Planks 04，CC0。
