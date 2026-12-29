@@ -20,7 +20,7 @@ s=s[:i]+"""  const sum = S.coins, record = sum > save.best && sum > 0;
   ].join('\\n');
   $('go').textContent = '再来一次';"""+s[j:]
 # 声音
-R("let S;                                     // 这一趟的全部状态","""// 声音：离线合成好的录音，解码后直接放
+R("let S;                                     // 这一趟的全部状态","""// 声音：真实录音剪出来的，解码后直接放
 const SND = /*SND*/, wave = {}; let bus = null;
 function rig() {
   if (bus || !ac) return;
@@ -60,7 +60,7 @@ function showStep(dt) {
   }
   if (q.stage === 'reveal') {
     if (S.hide.has(q.rev.n) && q.t >= OPEN) {
-      S.hide.delete(q.rev.n); play(q.rev === BOSS ? 'tadaBig' : 'tada', 1); S.shake = q.rev === BOSS ? 22 : 13; q.party = Array.from({length: 46}, () => ({x: NX, y: 300, vx: rnd(-420, 420), vy: rnd(-560, 120), c: ['#ffd24a', '#ff6a1f', '#7fbf3f', '#fff6e2', '#d8304a'][Math.floor(rnd(0, 5))], s: rnd(4, 9), a: rnd(0, 6)}));
+      S.hide.delete(q.rev.n); play(q.rev === BOSS ? 'tadaBig' : 'tada', 1); S.shake = q.rev === BOSS ? 22 : 13; q.party = Array.from({length: 46}, () => ({x: NX, y: 300, vx: rnd(-420, 420), vy: rnd(-560, 120), c: ['#fff1dc', '#e2463a', '#f2a48c', '#fff1dc', '#ffc85a'][Math.floor(rnd(0, 5))], s: rnd(4, 9), a: rnd(0, 6)}));
     }
     for (const c of q.party || []) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += 7 * dt; c.vx *= .995; }
     if (q.t > (q.rev === BOSS ? 4.6 : 3.4) || q.skip && q.t > OPEN + .35) { toss(q.rev); q.next = .45; q.party = null; to('drop'); }
@@ -112,7 +112,7 @@ function digits(s, x, y, h) {              // 立体金字
   [...s].forEach((c, i) => { const m = raw['u_d' + (c === '+' ? 'plus' : c)]; if (m) g.drawImage(m, q + ws[i] / 2 - m.width * k / 2, y - m.height * k / 2, m.width * k, m.height * k); q += ws[i]; });
   return ws.reduce((a, b) => a + b, 0);
 }
-function label(s, x, y, size, col = '#fff3d6', edge = '#4a1c0c', w = 6) { g.font = `800 ${size}px system-ui,"PingFang SC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = edge; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
+function label(s, x, y, size, col = '#4a1424', glow = 'rgba(255,246,228,.9)') { g.font = `${size}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = glow; g.shadowBlur = 9; g.fillStyle = col; g.fillText(s, x, y); g.shadowBlur = 0; }
 function drawShow() {
   const q = S.show; if (!q || q.stage === 'wait') return;
   g.save(); g.translate(0, q.net);
@@ -129,28 +129,28 @@ function drawShow() {
     const beat = q.stage === 'done' ? 1 + .35 * Math.exp(-q.t * 7) : 1 + .03 * Math.sin(S.t * 60), n = String(q.shown);
     const DW = [...n].reduce((v, c) => v + DIG.w[c], 0) * 74 / DIG.h; g.save(); g.translate(NX, 88); g.scale(beat, beat); coinDraw(-DW / 2 - 12, 0, 27, q.stage === 'count' ? S.t * 9 : S.t * 1.6); digits(n, 28, 0, 74); g.restore();
     const vis = q.lines.filter((_, i) => q.stage === 'done' || q.p >= i / q.lines.length * .8);
-    if (q.lines.length > 1) label(vis.map((l, i) => l[0] + (i ? ' +' : ' ') + l[1]).join('   '), NX, 150, 17);
-    if (q.stage === 'done' && q.record) { const k = clamp(q.t / .25, 0, 1); g.save(); g.translate(302, 200); g.rotate(-.14); g.scale(2.4 - 1.4 * k, 2.4 - 1.4 * k); pic('u_t_record', 0, 0, 62, k); g.restore(); }
+    if (q.lines.length > 1) label(vis.map((l, i) => l[0] + (i ? ' +' : ' ') + l[1]).join('   '), NX, 146, 19);
+    if (q.stage === 'done' && q.record) { const k = clamp(q.t / .25, 0, 1); g.save(); g.translate(200, 191); g.rotate(-.05); g.scale(2.4 - 1.4 * k, 2.4 - 1.4 * k); pic('u_t_record', 0, 0, 58, k); g.restore(); }
   }
   if (q.stage === 'reveal') drawReveal(q);
 }
 function drawReveal(q) {
   const f = q.rev, boss = f === BOSS, lit = q.t >= OPEN, u = q.t - OPEN, inn = clamp(q.t / .25, 0, 1), cy = 312;
-  g.globalAlpha = inn; g.fillStyle = 'rgba(38,14,8,.86)'; g.fillRect(-30, -30, W + 60, H + 60);
+  g.globalAlpha = inn; g.fillStyle = 'rgba(44,12,28,.93)'; g.fillRect(-30, -30, W + 60, H + 60);
   g.save(); g.translate(NX, cy); g.rotate(calm.matches ? 0 : S.t * .35);   // 背后的光芒
-  for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = lit ? i % 2 ? 'rgba(255,190,60,.55)' : 'rgba(255,120,40,.42)' : 'rgba(190,120,150,.13)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -520); g.lineTo(62, -520); g.fill(); }
-  g.restore(); const glow = g.createRadialGradient(NX, cy, 20, NX, cy, 210); glow.addColorStop(0, lit ? 'rgba(255,244,205,.95)' : 'rgba(255,214,190,.28)'); glow.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = glow; g.fillRect(-20, cy - 230, W + 40, 460);
+  for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = lit ? i % 2 ? 'rgba(226,70,58,.30)' : 'rgba(226,70,58,.12)' : 'rgba(190,120,150,.10)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -520); g.lineTo(62, -520); g.fill(); }
+  g.restore(); const glow = g.createRadialGradient(NX, cy, 20, NX, cy, 210); glow.addColorStop(0, lit ? 'rgba(255,214,176,.85)' : 'rgba(255,214,190,.28)'); glow.addColorStop(1, 'rgba(226,90,70,0)'); g.fillStyle = glow; g.fillRect(-20, cy - 230, W + 40, 460);
   const b = SPR[f.s + '-idle'], fit = Math.min(262 / b[4], 262 / b[5]) / f.k, mx = b[2] + b[4] / 2, my = b[3] + b[5] / 2, grow = lit ? 1 + .38 * Math.exp(-u * 5) * Math.cos(u * 15) : .55 + .3 * (q.t / OPEN), jit = lit || calm.matches ? 0 : Math.sin(q.t * 70) * 5 * (q.t / OPEN) ** 2, z = fit * grow;
   food(f, 'idle', NX - mx * f.k * z + jit, cy - my * f.k * z + (lit && !calm.matches ? Math.sin(u * 2.6) * 5 : 0), 0, z);
   if (lit) {
     for (const c of q.party || []) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); g.fillStyle = c.c; g.fillRect(-c.s / 2, -c.s / 3, c.s, c.s * .66); g.restore(); }
     const k = clamp(u / .22, 0, 1), s = 1.7 - .7 * k; g.globalAlpha = k;
     g.save(); g.translate(NX, 92); g.scale(s, s); pic(boss ? 'u_t_boss' : 'u_t_new', 0, 0, boss ? 92 : 88); g.restore();
-    label(f.n, NX, 506, 38, '#fff6e2', '#5a1c0c', 9); label(LINE[f.n], NX, 548, 19, '#ffdcae', '#4a160a', 5);
-    const have = [...FOODS, BOSS].filter(known).length; label('图鉴 ' + have + ' / ' + (FOODS.length + 1), NX, 590, 17, '#ffd24a', '#4a160a', 5);
-    if (u > 1) { g.globalAlpha = .55 + .4 * Math.sin(u * 5); label('点一下继续', NX, 652, 15, '#fff6e2', '#4a160a', 4); }
+    label(f.n, NX, 508, 46, '#fff6e6', 'rgba(30,6,16,.7)'); label(LINE[f.n], NX, 554, 21, '#f3cfc0', 'rgba(30,6,16,.7)');
+    const have = [...FOODS, BOSS].filter(known).length; label('图鉴 ' + have + ' / ' + (FOODS.length + 1), NX, 592, 17, '#d9a3a0', 'rgba(30,6,16,.7)');
+    if (u > 1) { g.globalAlpha = .55 + .4 * Math.sin(u * 5); label('点一下继续', NX, 652, 16, '#fff6e6', 'rgba(30,6,16,.7)'); }
     g.globalAlpha = clamp(1 - u / .3, 0, 1); g.fillStyle = '#fffdf2'; g.fillRect(-30, -30, W + 60, H + 60);   // 亮相那一下的闪光
-  } else label('……这是？', NX, 506, 24, '#f0c9d4', '#2a1020', 6);
+  } else label('……这是？', NX, 506, 27, '#f0c9d4', 'rgba(30,6,16,.7)');
   g.globalAlpha = 1;
 }
 function update(dt) {""")

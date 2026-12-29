@@ -76,15 +76,12 @@ def hoop():
 def button():
     s=Pan(-128,-42,128,46,36); g=P('M-92 -34 C-40 -38 40 -38 92 -34 C116 -32 122 -16 121 2 C120 22 112 34 92 36 C40 40 -40 40 -92 36 C-112 34 -120 22 -121 2 C-122 -16 -116 -32 -92 -34Z')
     put(s,g,BREAD,.85,detail=s.n(4)*.22+s.n(14)*.7,mul=1-np.clip(s.n(18)*.10+(np.abs(s.X)/121)**4*.5,-.05,.5)[...,None]*np.array([.45,.85,1.05]),shadow=0,gloss=1.05,iw=2)
-    for _ in range(34):
-        sd=s.r.choice([-1,1]); x=sd*s.r.uniform(84,112); y=s.r.uniform(-26,26)
+    for _ in range(20):
+        sd=s.r.choice([-1,1]); x=sd*s.r.uniform(80,112); y=s.r.uniform(-26,26)
         if abs(x)>108 and abs(y)>16: continue
         a=s.r.uniform(0,3); c,z=math.cos(a),math.sin(a); w,h=s.r.uniform(2.2,3.8),s.r.uniform(1.8,2.8); put(s,Polygon([(x+u*c-v*z,y+u*z+v*c) for u,v in((-w,-h),(w,-h),(w,h),(-w,h))]).buffer(.6),[(0,'#b9a89a'),(.4,'#eadfd2'),(.7,'#fffaf2'),(1,'#ffffff')],1.3,ink='#6a3418',iw=.6,shadow=.7)
     s.save('u_button')
 if __name__=='__main__':
-    for k in list('0123456789'): letters('d'+k,3.2)
-    letters('dplus',3.2)
-    for k in('t_new','t_boss','t_perfect','t_record','t_title'): letters(k,4.6,.62)
     coin(); net(); hoop(); button()
     o=Image.new('RGB',(1900,1500),'#a9d6df'); x=10
     for k in '1605+938247'.replace('+','P'): a=Image.open('u_d'+('plus' if k=='P' else k)+'.png'); o.paste(a,(x,0),a); x+=a.width-66
