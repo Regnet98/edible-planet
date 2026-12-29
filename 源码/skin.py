@@ -17,7 +17,7 @@ import numpy as np
 warm('u_netback')
 for n in('u_netback','u_netfront','u_rimback','u_rimfront','u_handle'): ART[n]=small2(n)
 ART['u_netback']=small2('u_netback_w')
-ART['u_hoop']=small2('u_hoop',.6); ART['u_button']=small2('u_button',.6)
+ART['u_hoop']=small2('u_hoop',1); ART['u_button']=small2('u_button',.6)
 R("const open_ = src","const raw = {}, DIG = "+json.dumps(dict(h=DIGH,w=DW))+";\nconst open_ = src")
 R("  img.mash = {c: art.mash};","  Object.assign(raw, art); img.mash = {c: art.mash};\n  await Promise.all([document.fonts.load('20px StarCN', '能吃的星球0123')]).catch(() => {});")
 # 字体
@@ -76,7 +76,7 @@ body,button,input{{font-family:StarCN,system-ui,sans-serif;font-synthesis:none;f
 # 只嵌入用得到的字
 exec(open('flow.py').read())
 exec(open('heat.py').read())
-exec(open('slice.py').read())
+exec(open('air.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
