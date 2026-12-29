@@ -15,7 +15,7 @@ with sync_playwright() as p:
         pg.reload();pg.wait_for_timeout(2000)
     pg.wait_for_timeout(300);shot()
     # 画面外的硬块不判定
-    r=pg.evaluate("""()=>new Promise(res=>{const s=dig.s;s.things=[];s.mode='up';s.y=2600;s.tail=[];for(let i=0;i<14;i++)s.tail.push({f:F[['pea','nur','bacon'][i%3]],x:200,y:2640+i*36,tilt:0,safe:-1,pop:0});setTimeout(()=>{const n=s.tail.length,low=s.tail[n-1];for(let y=20;y<=700;y+=30)s.things.push({hard:true,x:low.x,x0:low.x,y:s.cam+700+40+y,w:62,h:34,move:0,ph:0});setTimeout(()=>res([n,s.tail.length,Math.round(low.y-s.cam)]),350)},900)})""")
+    r=pg.evaluate("""()=>new Promise(res=>{const s=dig.s;s.things=[];s.mode='up';s.y=2600;s.tail=[];for(let i=0;i<14;i++)s.tail.push({f:F[['pea','nur','bacon'][i%3]],x:200,y:2640+i*36,tilt:0,safe:-1,pop:0});setTimeout(()=>{const n=s.tail.length,low=s.tail[n-1];for(let y=20;y<=700;y+=30)s.things.push({hard:'stein',x:low.x,x0:low.x,y:s.cam+700+40+y,w:62,h:34,move:0,ph:0});setTimeout(()=>res([n,s.tail.length,Math.round(low.y-s.cam)]),350)},900)})""")
     print('offscreen',r)
     pg.evaluate("""()=>{const s=dig.s;s.things=[];s.y=30;s.tail=['cake','thu','nur','pea','bacon','schnitzel','pea','thu','nur','pea','knuckle'].map((k,i)=>({f:F[k],x:200,y:60+i*30,tilt:0,safe:1,pop:0}));}""")
     pg.wait_for_function("dig.s.mode==='air'")
