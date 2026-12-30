@@ -28,7 +28,18 @@ def box_(front=True):
 def signpost(): return home()
 def bookg(c='#3f7350',k='#e8c76a'): # 桌上的小书
     f=Fig(); f.r('M24 30 L150 14 L168 104 L42 126Z',c); f.r('M42 126 L168 104 L170 118 L44 140Z','#f6e9c8'); f.r('M24 30 L42 126 L44 140 L36 138 L18 38Z','#2a4a34' if c=='#3f7350' else '#7a2c22'); f.r(E(100,68,24,20),k); f.t('M46 40L140 26','rgba(255,250,225,.5)',4); return f,190,156
+def plank(kind): # 指路的木牌：去后厨、回前台、出门。kind: kit 往右，hall 往左，out 往左有扇门
+    f=Fig(); R=kind=='kit'; f.l('M96 2 L96 26',6).l('M224 2 L224 26',6)
+    fl=(lambda x:x) if R else (lambda x:320-x); P=lambda *q:'M'+'L'.join(f'{fl(x)} {y}' for x,y in q)+'Z'
+    f.r(P((10,24),(262,20),(312,82),(262,144),(10,140)),'#9c5f2e'); f.r(P((22,34),(256,31),(298,82),(256,133),(22,130)),{'kit':'#d9a05c','hall':'#e0ac68','out':'#d0954f'}[kind]); f.l(f'M{fl(34)} 58L{fl(250)} 54',1.8,'#000').l(f'M{fl(30)} 112L{fl(262)} 116',1.8,'#000'); f.r(E(fl(26),44,4),'#4a2c18').r(E(fl(26),120,4),'#4a2c18')
+    x=fl(66)
+    if kind=='kit': f.r(f'M{x-26} 84C{x-50} 76 {x-44} 44 {x-20} 50C{x-14} 34 {x+14} 34 {x+20} 50C{x+44} 44 {x+50} 76 {x+26} 84L{x+24} 112L{x-24} 112Z','#fffaf0'); f.l(f'M{x-24} 98L{x+24} 98',3).l(f'M{x-8} 66L{x-8} 84',3).l(f'M{x+10} 66L{x+10} 84',3)
+    if kind=='hall': f.r(f'M{x-42} 98C{x-42} 46 {x+42} 46 {x+42} 98Z','#f0c04a').r(E(x,50,7),'#c8902a').r(f'M{x-50} 98L{x+50} 98L{x+44} 110L{x-44} 110Z','#8a4a26'); f.t(f'M{x-24} 84C{x-22} 72 {x-14} 66 {x-6} 64','rgba(255,250,225,.8)',6)
+    if kind=='out': f.r(f'M{x-28} 116L{x-28} 48L{x+28} 48L{x+28} 116Z','#5a321a').r(f'M{x-28} 116L{x-28} 48L{x+10} 58L{x+10} 126Z','#c05a34'); f.r(f'M{x-20} 60L{x+2} 65L{x+2} 84L{x-20} 80Z','#cfe8ec').r(E(x+3,96,3.6),'#f0c04a')
+    return f,320,150
 if __name__=='__main__':
     G='/home/claude/edible-planet/源码/'
-    for n,fn in {'board':board,'boxb':lambda:box_(False),'boxf':box_,'book1':bookg,'book2':lambda:bookg('#b5493a','#fff0cf')}.items():
+    import sys as _s; only=_s.argv[1:]
+    for n,fn in {'board':board,'boxb':lambda:box_(False),'boxf':box_,'go_kit':lambda:plank('kit'),'go_hall':lambda:plank('hall'),'go_out':lambda:plank('out'),'book1':bookg,'book2':lambda:bookg('#b5493a','#fff0cf')}.items():
+        if only and n not in only: continue
         f,w,h=fn(); folk.W,folk.H=w,h; o=folk.shoot({n:f})[n]; folk.water(o,abs(hash(n))%50,G+'k_'+n+'.png')

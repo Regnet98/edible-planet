@@ -53,3 +53,12 @@ if 'hall' in what:
         paint(a,'/tmp/q.png',rad=2.8,scale=.72,**(F if a=='hall' else {**F,'gamma':.95})); cv2.imwrite(G+b+'.jpg',cv2.imread('/tmp/q.png'),[cv2.IMWRITE_JPEG_QUALITY,85]); print(b)
     for a in('t_table','t_chair','t_bar'): 
         paint(a,'/tmp/q.png',rgba=(.80,.62,.40),rad=2.4 if a!='t_bar' else 3.,scale=.9 if a!='t_bar' else .75,levels=8,detail=.8,line=.85,grain=.5,gamma=.85,hiw=.2); png(cv2.imread('/tmp/q.png',-1),a+'.png'); print(a)
+if 'stove' in what:
+    paint('kit2','/tmp/q2.png',rad=2.8,scale=.72,levels=8,detail=.82,vivid=1.05,line=.85,wob=.8,band=.30,gamma=.92,grain=.5,hiw=0.,bloom=.3,paper=(1.,.985,.94)); q=cv2.imread('/tmp/q2.png'); q[888:1140,1098:1144]=q[888:1140,648:694][:,::-1]; cv2.imwrite(G+'h_kit.jpg',q,[cv2.IMWRITE_JPEG_QUALITY,85]) # 炸锅右边那条被画成黄的，用左边的补
+    for a,b,k in(('dr_tray','k_tray',1180),('dr_glass','k_glass',390),('dr_mini','k_mini',200),('grid','k_grid',240),('bot0','k_b0',200),('bot1','k_b1',200),('bot2','k_b2',200),('bot3','k_b3',200)):
+        paint(a,'/tmp/q2.png',rgba=(.86,.88,.88),rad=2.,scale=.85,levels=8,detail=.8,line=.95,grain=.5,gamma=.92,hiw=.3); q=cv2.imread('/tmp/q2.png',-1); png(cv2.resize(q,(k,round(q.shape[0]*k/q.shape[1])),interpolation=cv2.INTER_AREA),b+'.png')
+if 'reg' in what:
+    for a,b,k in(('reg','k_reg',1000),('till','k_till',1000)):
+        paint(a,'/tmp/q3.png',rgba=(.80,.66,.42),rad=2.6,scale=.8,levels=8,detail=.8,line=.9,grain=.5,gamma=.9,hiw=.25); q=cv2.imread('/tmp/q3.png',-1); q=cv2.resize(q,(k,round(q.shape[0]*k/q.shape[1])),interpolation=cv2.INTER_AREA)
+        if b=='k_till': y=np.where(q[...,3].max(1)>8)[0]; print('till rows',y[0]/q.shape[0],y[-1]/q.shape[0]); q=q[y[0]:y[-1]+1]
+        png(q,b+'.png')
