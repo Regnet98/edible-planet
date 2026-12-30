@@ -46,3 +46,10 @@ if 'meal' in what:
         if not(f.startswith('m_') and f.endswith('.exr')): continue
         n=f[2:-4]; paint(f[:-4],'/tmp/q.png',rgba=(.96,.94,.89),scale=.9,detail=.7,line=.95,vivid=1.10,levels=7,rad=2.4,grain=.6,hiw=.5); q=cv2.imread('/tmp/q.png',-1); png(cv2.resize(q,(600,600),interpolation=cv2.INTER_AREA),'m_'+n+'.png')
         d=load(f[:-4])['Diffuse Color'][...,:3]; p=cv2.resize(pl['Diffuse Color'][...,:3].astype(np.float32),d.shape[1::-1]); m=(np.abs(d-p).max(-1)>.06).astype(np.uint8); m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5))),cv2.MORPH_CLOSE,np.ones((9,9))); a=cv2.resize(cv2.GaussianBlur(m.astype(np.float32),(0,0),1.5),(200,200),interpolation=cv2.INTER_AREA); s=np.zeros((200,200,4),np.uint8); s[...,:3]=(30,16,26); s[...,3]=(np.clip(a,0,1)*255).astype(np.uint8); png(s,'q_'+n+'.png'); print(n)
+if 'hall' in what:
+    F=dict(levels=8,detail=.82,vivid=1.0,line=.80,wob=.8,band=.30,gamma=.80,grain=.5,hiw=0.,bloom=.3,paper=(1.,.985,.94))
+    for a,b,w in(('hall','h_hall',1200),('kit','h_kit',1000)):
+        if not os.path.exists(a+'.exr') or load(a)['Combined'].shape[1]<w: continue
+        paint(a,'/tmp/q.png',rad=2.8,scale=.72,**(F if a=='hall' else {**F,'gamma':.95})); cv2.imwrite(G+b+'.jpg',cv2.imread('/tmp/q.png'),[cv2.IMWRITE_JPEG_QUALITY,85]); print(b)
+    for a in('t_table','t_chair','t_bar'): 
+        paint(a,'/tmp/q.png',rgba=(.80,.62,.40),rad=2.4 if a!='t_bar' else 3.,scale=.9 if a!='t_bar' else .75,levels=8,detail=.8,line=.85,grain=.5,gamma=.85,hiw=.2); png(cv2.imread('/tmp/q.png',-1),a+'.png'); print(a)
