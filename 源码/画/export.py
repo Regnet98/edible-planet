@@ -1,0 +1,33 @@
+import sys,os; sys.path.insert(0,'.')
+from wash import *
+G='/home/claude/edible-planet/源码/'
+def png(a,n): cv2.imwrite(G+n,a)
+what=sys.argv[1:]
+if 'mash' in what:
+    for z in range(5):
+        if not os.path.exists(f'mash{z}.exr'): continue
+        c=np.clip(srgb(load(f'mash{z}')['Combined'][...,:3]),0,1).astype(np.float32)
+        if z<4: L=c.mean(-1,keepdims=True); c=np.clip((c**1.16)*np.array([.985,.965,.93],np.float32),0,1); m=c.mean((0,1)); c=m+(c-m)*[.92,.95,.95,.90][z]
+        else: m=c.mean((0,1)); c=m*1.02+(c-m)*.80
+        ov=int(c.shape[0]*.16); h_=c.shape[0]-ov; w=np.linspace(0,1,ov,dtype=np.float32)[:,None,None]; w=w*w*(3-2*w); c=np.concatenate([c[:ov]*w+c[h_:]*(1-w),c[ov:h_]]); c=cv2.resize(c,(c.shape[1],h_+ov)) # 上下接得上
+        cv2.imwrite(G+f'e_mash{z}.jpg',(cv2.resize(np.clip(c,0,1).astype(np.float32),(1000,1706),interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,82])
+if 'land' in what:
+    for a,b,w in(('lfar','e_far',1070),('lmid','e_mid',1050),('lnear','e_near',1040)):
+        if not os.path.exists(a+'.exr'): continue
+        d=load(a)['Combined']; al=np.clip(d[...,3:],0,1); c=np.clip(srgb(d[...,:3]/np.maximum(al,1e-3)),0,1)
+        if a=='lfar': c=c*.86+np.array([.93,.93,.86])*.14
+        if a=='lnear': h=al.shape[0]; c=np.clip(c**1.10,0,1); y=np.linspace(0,1,h)[:,None,None]; al=al*np.clip((1.0-y)/.34,0,1)
+        q=(np.dstack([c[...,::-1],al])*255).astype(np.uint8); png(cv2.resize(q,(w,round(q.shape[0]*w/q.shape[1])),interpolation=cv2.INTER_AREA),b+'.png')
+if 'food' in what:
+    for f in sorted(os.listdir('.')):
+        if not(f.startswith('f_') and f.endswith('.exr')): continue
+        n=f[2:-4]; w=load(f[:-4])['Combined'].shape[1]; big=n=='plate'
+        paint(f[:-4],'/tmp/q.png',rgba=(.96,.94,.89),scale=(1.30*1000/w*.48) if not big else 1.1,detail=.62,line=.95,vivid=1.10,levels=7,rad=2.9 if not big else 2.,grain=.7,hiw=.6)
+        q=cv2.imread('/tmp/q.png',-1); png(q if big else cv2.resize(q,(440,440),interpolation=cv2.INTER_AREA),'d_'+n+'.png'); print(n,q.shape)
+if 'room' in what:
+    if os.path.exists('front.exr') and load('front')['Combined'].shape[0]>1500: paint('front',G+'k_front.png',levels=8,detail=.82,rad=3.4,vivid=1.0,line=.85,scale=.78,wob=.8,band=.30,gamma=.78,grain=.5,hiw=0.,bloom=.4,paper=(1.,.985,.94)); q=cv2.imread(G+'k_front.png'); os.remove(G+'k_front.png'); cv2.imwrite(G+'k_front.jpg',q,[cv2.IMWRITE_JPEG_QUALITY,86])
+    if os.path.exists('desk.exr'): paint('desk','/tmp/q.png',levels=8,detail=.8,rad=3.4,line=.8,scale=.8,wob=.8,band=.3,gamma=.86,grain=.5,hiw=0.); cv2.imwrite(G+'k_desk.jpg',cv2.imread('/tmp/q.png'),[cv2.IMWRITE_JPEG_QUALITY,84])
+    for i,(a,b) in enumerate((('sh_pan','k_pan'),('sh_wok','k_wok'),('sh_fryer','k_fry'),('sh_steamer','k_steam'))): # 锅也换成水彩
+        q=cv2.imread(G+a+'.png',-1).astype(np.float32)/255; h,w=q.shape[:2]; al=np.clip((q[...,3]-.55)*2.2,0,1); C=(q[...,2::-1]*al[...,None]+.93*(1-al[...,None])).astype(np.float32); P=akf(C,3.2); L=P.max(-1); t=L*7+fbm(h,w,30,i+3)*.3; f=t-np.floor(t); Lq=(np.floor(t)+np.clip((f-.4)/.2,0,1))/7; P=P*((L*.5+Lq*.5)/np.maximum(L,1e-3))[...,None]*(1+fbm(h,w,40,i+9)[...,None]*.05); P=np.clip(P*1.08+.02,0,1)*np.array([1,.97,.92],np.float32); e=np.clip(B((cv2.morphologyEx((al>.5).astype(np.uint8),cv2.MORPH_GRADIENT,np.ones((3,3)))>0).astype(np.float32),1.)*2.0,0,1)*np.clip(1+.4*fbm(h,w,40,i+20),.3,1); P=P*(1-e[...,None])+np.array([.17,.085,.05],np.float32)*e[...,None]; png((np.dstack([np.clip(P,0,1)[...,::-1],np.maximum(al,e)])*255).astype(np.uint8),b+'.png')
+    for n in('opa','oma','student','tourist','boss'): q=cv2.imread(f'p_{n}.png',-1); png(cv2.resize(q,(480,615),interpolation=cv2.INTER_AREA),'p_'+n+'.png')
+    import shutil; shutil.copy('folk.json',G+'folk.json')

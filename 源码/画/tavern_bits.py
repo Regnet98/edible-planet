@@ -1,0 +1,3 @@
+from bl import *
+def spoon(x,y,z,rot,k): # 埋着的旧勺子
+    t=np.linspace(0,1,120); w=np.where(t<.34,.20*np.sqrt(np.clip(1-((t-.17)/.175)**2,0,1))+.02,.03+.028*np.clip((t-.45)/.55,0,1)**1.2+.0); w=np.convolve(np.pad(w,4,'edge'),np.ones(9)/9,'valid'); u=np.linspace(-1,1,24); L=t*2.0-1; X=L[:,None]*np.ones(24); Y=w[:,None]*u; Z=.05+np.where(t<.34,-.13*np.clip(1-((t-.17)/.17)**2,0,1),0)[:,None]*(1-u**2)+.05*np.sin(t*3.14)[:,None]; P=np.stack([X,Y,Z],-1)*k; c,s=math.cos(rot),math.sin(rot); P=np.stack([P[...,0]*c-P[...,1]*s,P[...,0]*s+P[...,1]*c,P[...,2]],-1)+[x,y,z]; grid(P,mat=mat('sp','#c8bda8',rough=.28,metal=.85,bump=.15,bscale=20),idc=1)
