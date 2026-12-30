@@ -75,9 +75,9 @@ function pit(c) {
   const n0 = Math.max(0, Math.floor((c - 24) / 8)), n1 = Math.ceil((c + H + 24) / 8); if (n1 <= n0) return; const burnt = c / M > 790;
   for (const sd of [0, 1]) {
     const X = v => sd ? W - v : v, path = (j, dx, dy) => { g.beginPath(); g.moveTo(X(-30) + dx, n0 * 8 + dy); let px = X(pitW(n0, sd)[j]) + dx, py = n0 * 8 + dy; g.lineTo(px, py); for (let n = n0 + 1; n <= n1; n++) { const x = X(pitW(n, sd)[j]) + dx, y = n * 8 + dy; if (burnt) g.lineTo(x, y); else g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; } g.lineTo(px, py); g.lineTo(X(-30) + dx, n1 * 8 + dy); g.closePath(); };
-    for (const [d, a] of [[11, .07], [7, .09], [3.5, .13]]) { path(0, sd ? -d * .55 : d, d * 1.1); g.fillStyle = `rgba(74,34,8,${a})`; g.fill(); }
+    for (const [d, a] of [[9, .10], [4, .16]]) { path(0, sd ? -d * .55 : d, d * 1.1); g.fillStyle = `rgba(74,34,8,${a})`; g.fill(); }
     g.save(); g.globalCompositeOperation = 'multiply'; path(0, 0, 0); g.fillStyle = burnt ? '#a08474' : '#dcb584'; g.fill(); path(1, 0, 0); g.fillStyle = burnt ? '#a08474' : '#dcb384'; g.fill(); g.restore();
-    g.lineJoin = 'round'; path(0, sd ? 1.4 : -1.4, sd ? -1 : -1); g.strokeStyle = burnt ? 'rgba(255,170,110,.16)' : 'rgba(255,248,220,.50)'; g.lineWidth = 2.2; g.stroke(); path(0, 0, 0); g.strokeStyle = burnt ? 'rgba(20,6,2,.5)' : 'rgba(110,58,20,.38)'; g.lineWidth = 1.1; g.stroke(); path(1, 0, 0); g.strokeStyle = 'rgba(90,44,14,.22)'; g.lineWidth = 1.6; g.stroke();
+    g.lineJoin = 'round'; path(0, sd ? 1.4 : -1.4, sd ? -1 : -1); g.strokeStyle = burnt ? 'rgba(255,170,110,.16)' : 'rgba(255,248,220,.50)'; g.lineWidth = 2.2; g.stroke(); path(0, 0, 0); g.strokeStyle = burnt ? 'rgba(20,6,2,.5)' : 'rgba(110,58,20,.38)'; g.lineWidth = 1.1; g.stroke();
   }
 }
 function draw(real) {""")

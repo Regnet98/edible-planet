@@ -25,6 +25,7 @@ for n,(im,box,f,q) in F.CAST.items():
             a=f'schnitzel-{st}'; ART[a]=uri(b)
         s=re.sub(r'(\d\.\d\d)\d+',r'\1',s); FACE[f'{n}-{st}']=df+s; SPR[f'{n}-{st}']=[a,f'{n}-{st}',*box]
 r=8; c=halo(small('chef'),r); ART['chef']=uri(c); FACE['chef']=df+F.chef(); SPR['chef']=['chef','chef',-84-r,-128-r,168+2*r,228+2*r]
+ART['chefin']=uri(small('chef')); SPR['chefin']=['chefin','chef',-84,-128,168,228]   # 没有白边的，钻在土里用
 ART['stein']=uri(small('o_stein')); SPR['stein']=['stein','',*F.OB['o_stein']]; ART['bag']=uri(small('bag')); SPR['bag']=['bag','',-80,-62,160,124]
 _m=Image.open('mash_tile.jpg'); _w=_m.width; Image.blend(_m,Image.new('RGB',_m.size,(255,243,220)),.36).save('mash_soft.jpg',quality=86)
 ART['mash']='data:image/jpeg;base64,'+base64.b64encode(open('mash_soft.jpg','rb').read()).decode()
