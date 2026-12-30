@@ -28,8 +28,8 @@ if __name__=='__main__':
         for x,y,s,i in((-1.72,.8,.95,1),(-2.45,.9,1.2,2),(1.25,.7,.85,3),(1.62,.9,1.15,4),(2.62,.6,.95,5),(-1.0,.9,.62,6),(.92,.9,.55,7)): tree(x,y,-.05,s,i)
         shot('lmid',2.1)
     if n=='near': # 脚下这道坡：一坨坨的土豆泥，往下接到地里
-        nx,ny=700,260; X,Y=np.meshgrid(np.linspace(-2.8,2.8,nx),np.linspace(-.9,2.2,ny),indexing='ij'); P0=np.stack([X,Y,0*X],-1); a=noise(P0,.75,3,4); b=noise(P0,2.1,3,5); f=noise(P0,6,3,6); rid=np.abs(np.sin(X*4.3+a*3.2+Y*1.4))**.6; H=.30+.17*a+.14*(rid-.4)+.05*b+.014*f; H=np.where(Y<-.45,H-(-.45-Y)**1.3*4.5,H); C=mix(hexc('#f9e7ba'),hexc('#dcaa62'),np.clip(.6-rid*.7+a*.25,0,1)); C=mix(C,hexc('#ffc62e'),np.clip((.35-rid+b*.2)*3,0,1)*.7); grid(np.stack([X,Y,H],-1),C,mat=mat('nr',rough=.42,coat=.2,sss=.1,sc=.06),idc=1)
+        nx,ny=700,260; X,Y=np.meshgrid(np.linspace(-2.8,2.8,nx),np.linspace(-.9,2.2,ny),indexing='ij'); P0=np.stack([X,Y,0*X],-1); a=noise(P0,.75,3,4); b=noise(P0,2.1,3,5); f=noise(P0,6,3,6); rid=np.abs(np.sin(X*4.3+a*3.2+Y*1.4))**.6; H=.30+.17*a+.14*(rid-.4)+.05*b+.014*f; H=np.where(Y<-.45,H-(-.45-Y)**1.3*4.5,H); C=mix(hexc('#f9e7ba'),hexc('#dcaa62'),np.clip(.6-rid*.7+a*.25,0,1)); C=mix(C,hexc('#ffc62e'),np.clip((.22-rid+b*.12)*3,0,1)*.45); grid(np.stack([X,Y,H],-1),C,mat=mat('nr',rough=.42,coat=.2,sss=.1,sc=.06),idc=1)
         r=np.random.default_rng(3)
         for i in range(26): x=r.uniform(-2.6,2.6); y=r.uniform(-.4,.7); k=(int((x+2.8)/5.6*(nx-1)),int((y+.9)/3.1*(ny-1))); leaf((x,y,H[k]+.05),r.uniform(0,6),r.uniform(.05,.10),.7,i,'#5a8f34')
-        for x,y,s_ in((-1.1,-.1,.15),(.75,.1,.12),(1.9,-.2,.17)): k=(int((x+2.8)/5.6*(nx-1)),int((y+.9)/3.1*(ny-1))); blob((x,y,H[k]+s_*.4),(s_,s_*.8,s_*.6),'#ffd23e',1,1,rough=.25,n=.04,col2='#ffbe22',pw=.42,rot=x,res=40,coat=.5,sss=.25)
+        for x,y,s_ in(): k=(int((x+2.8)/5.6*(nx-1)),int((y+.9)/3.1*(ny-1))); blob((x,y,H[k]+s_*.4),(s_,s_*.8,s_*.6),'#ffd23e',1,1,rough=.25,n=.04,col2='#ffbe22',pw=.42,rot=x,res=40,coat=.5,sss=.25)
         shot('lnear',1.3)

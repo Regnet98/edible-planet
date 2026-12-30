@@ -7,7 +7,7 @@ s=s.replace("const dpr = Math.min(2, devicePixelRatio || 1)","const dpr = Math.m
 R("Math.hypot(S.x - lastP.x, S.y - lastP.y) > 12","Math.hypot(S.x - lastP.x, S.y - lastP.y) > 5")
 R("S.path.push({x: S.x, y: S.y, r:","S.path.push({x: S.x, y: S.y, s: (lastP ? lastP.s + Math.hypot(S.x - lastP.x, S.y - lastP.y) : 0), r:")
 i=s.index("  // 勺子挖过的隧道，边上流着肉汁"); j=s.index("  if (under) {\n    for (const t of S.things) {",i)
-s=s[:i]+"""  burrow(c, under);
+s=s[:i]+"""  pit(c); burrow(c, under);
 """+s[j:]
 R("function draw(real) {","""// 挖过的坑。刚挖开时深深一道，三秒后慢慢合上，只剩浅浅的印子
 const HOLD = 3, SHUT = 2.4, INK = [['#fff0c6', '#8a4f1c', '#c07a34', '#e0a052', '#f0a02c'], ['#a06a3c', '#1c0a05', '#3a1a0c', '#5c2c14', '#ff7a22']];
@@ -63,10 +63,22 @@ function vista(y, d, a = 1) {                // y：地面在哪条线上
   g.restore();
 }
 function brow(y) { if (raw.e_near) g.drawImage(raw.e_near, -8, y - 62, 416, 104); }
-function edges(c) {                          // 最前面一层：两边探进来的土豆泥，走得更快，不挡中间
-  const m = c / M > 800 ? raw.mash_b : c / M > 600 ? raw.mash3 : img.mash && img.mash.c; if (!m) return; const y0 = c * 1.35;
-  for (const sd of [0, 1]) { const X = v => sd ? W - v : v, Y0 = -((y0 + sd * 170) % 340) - 340; g.save(); g.beginPath(); g.moveTo(X(-40), -40); for (let y = Y0; y < H + 340; y += 340) { g.lineTo(X(-6), y); g.bezierCurveTo(X(-2), y + 40, X(20), y + 50, X(21), y + 92); g.bezierCurveTo(X(22), y + 130, X(2), y + 140, X(3), y + 180); g.bezierCurveTo(X(4), y + 205, X(13), y + 215, X(13), y + 240); g.bezierCurveTo(X(13), y + 270, X(-4), y + 285, X(-6), y + 340); } g.lineTo(X(-40), H + 40); g.closePath();
-    for (const [w, al] of [[14, .10], [9, .13], [4, .20]]) { g.strokeStyle = `rgba(70,30,6,${al})`; g.lineWidth = w; g.stroke(); } g.clip(); const o = -(y0 % 682); for (let y = o; y < H; y += 682) g.drawImage(m, sd ? m.width * .85 : 0, 0, m.width * .15, m.height, sd ? W - 60 : 0, y, 60, 683); g.fillStyle = 'rgba(70,30,6,.14)'; g.fillRect(-4, -10, W + 8, H + 20); g.restore(); }
+// 坑壁：和土豆泥同一层，一点不差地一起走。宽窄歪七扭八，永远不重复
+const h1 = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, vn = (y, per, k, hard_) => { const u = y / per, i = Math.floor(u), f = u - i, e = hard_ ? f : f * f * (3 - 2 * f); return h1(i, k) * (1 - e) + h1(i + 1, k) * e; }, PIT = [new Map(), new Map()];
+function pitW(n, sd) {                       // 第 n 格（一格 8 个单位）这边的墙有多厚
+  const M_ = PIT[sd]; let r = M_.get(n); if (r) return r; if (M_.size > 6000) M_.clear(); const y = n * 8, z = Math.min(4, Math.floor(y / (200 * M))), k = sd * 40, hd = z === 4; let w = 2 + 24 * vn(y, 233, k) ** 1.4 + 13 * vn(y, 87, k + 1, hd) + 6 * vn(y, 34, k + 2, hd) + 3 * vn(y, 15, k + 3, true);
+  for (let c = Math.floor(y / 310) - 1; c <= Math.floor(y / 310) + 1; c++) { const a = h1(c, k + 5), at = (c + .15 + .7 * h1(c, k + 6)) * 310, len = 46 + 110 * h1(c, k + 7), d = (y - at) / len; if (a < .40 && d > -.12 && d < 1) w += (14 + 26 * h1(c, k + 8)) * (d < 0 ? 1 + d / .12 : (1 - d) ** 1.4); else if (a > .74 && d > 0 && d < 1) w *= 1 - .85 * Math.sin(d * Math.PI) ** .5; }   // 有的突出一块，有的塌了一角
+  if (z === 1) w += 11 * Math.sqrt(Math.max(0, vn(y, 47, k + 9) - .35)); if (z === 2) w += 7 * vn(y, 150, k + 10); if (hd) w += 13 * Math.abs(vn(y, 29, k + 11, true) - .5);
+  w = clamp(w, 1, 58) * clamp(y / 90, 0, 1); r = [w, w * (.34 + .42 * vn(y, 61, k + 12))]; M_.set(n, r); return r;
+}
+function pit(c) {
+  const n0 = Math.max(0, Math.floor((c - 24) / 8)), n1 = Math.ceil((c + H + 24) / 8); if (n1 <= n0) return; const burnt = c / M > 790;
+  for (const sd of [0, 1]) {
+    const X = v => sd ? W - v : v, path = (j, dx, dy) => { g.beginPath(); g.moveTo(X(-30) + dx, n0 * 8 + dy); let px = X(pitW(n0, sd)[j]) + dx, py = n0 * 8 + dy; g.lineTo(px, py); for (let n = n0 + 1; n <= n1; n++) { const x = X(pitW(n, sd)[j]) + dx, y = n * 8 + dy; if (burnt) g.lineTo(x, y); else g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; } g.lineTo(px, py); g.lineTo(X(-30) + dx, n1 * 8 + dy); g.closePath(); };
+    for (const [d, a] of [[11, .07], [7, .09], [3.5, .13]]) { path(0, sd ? -d * .55 : d, d * 1.1); g.fillStyle = `rgba(74,34,8,${a})`; g.fill(); }
+    g.save(); g.globalCompositeOperation = 'multiply'; path(0, 0, 0); g.fillStyle = burnt ? '#a08474' : '#dcb584'; g.fill(); path(1, 0, 0); g.fillStyle = burnt ? '#a08474' : '#dcb384'; g.fill(); g.restore();
+    g.lineJoin = 'round'; path(0, sd ? 1.4 : -1.4, sd ? -1 : -1); g.strokeStyle = burnt ? 'rgba(255,170,110,.16)' : 'rgba(255,248,220,.50)'; g.lineWidth = 2.2; g.stroke(); path(0, 0, 0); g.strokeStyle = burnt ? 'rgba(20,6,2,.5)' : 'rgba(110,58,20,.38)'; g.lineWidth = 1.1; g.stroke(); path(1, 0, 0); g.strokeStyle = 'rgba(90,44,14,.22)'; g.lineWidth = 1.6; g.stroke();
+  }
 }
 function draw(real) {""")
 # 换掉地面
@@ -75,10 +87,10 @@ s=s[:i]+"""    if (c < 60) { vista(0, Math.max(0, c + 260)); g.beginPath(); g.re
 """+s[j:]
 R("  for (const z of S.myst || []) if (z.a * M < c + H + 40 && z.b * M > c - 40) {   // 神秘层的底","  if (c < 60) brow(0);\n  for (const z of S.myst || []) if (z.a * M < c + H + 40 && z.b * M > c - 40) {   // 神秘层的底")
 R("    debris(real);\n    for (const p of [...S.tail].reverse())","    debris(real); clods(real);\n    for (const p of [...S.tail].reverse())")
-i=s.index("  g.restore();\n  S.bits = S.bits.filter(b => b.life > 0);"); s=s[:i]+"  g.restore();\n  if (under) edges(c);\n"+s[i+len("  g.restore();\n"):]
+i=s.index("  g.restore();\n  S.bits = S.bits.filter(b => b.life > 0);"); s=s[:i]+"  g.restore();\n"+s[i+len("  g.restore();\n"):]
 # 回餐厅起飞的那一段，地面也一起换
 i=s.index("if (up < 900) { g.save(); g.translate(0, up * 1.15);"); j=s.index("    if (k > .02 && raw.bk_globe)",i)
 s=s[:i]+"if (up < 1300) { g.save(); g.translate(0, up * .55); g.globalAlpha = clamp((1300 - up) / 500, 0, 1); vista(GROUND, up * .25); g.restore(); } if (up < 900) { g.save(); g.translate(0, up * 1.15); if (img.mash) g.drawImage(img.mash.c, -4, GROUND - 8, W + 8, 697); brow(GROUND); g.restore(); }\n"+s[j:]
 
 # 深度标尺往里挪一点，不被边上的土豆泥挡住
-R("    g.fillText(m + ' 米', W - 8, m * M - 10);","    g.fillText(m + ' 米', W - 28, m * M - 10);")
+R("    g.fillText(m + ' 米', W - 8, m * M - 10);","    g.fillText(m + ' 米', W - 10, m * M - 10);")

@@ -14,7 +14,7 @@ with sync_playwright() as p:
     play();g.screenshot(path='/tmp/x0.png');g.click('#home',force=True)
     for i,t in enumerate((.62,1.75,2.6,2.95,3.3,3.7,4.1,4.5,4.9,5.25,6.3,7.3),1):
         g.wait_for_function(f"dig.trip.t>={t}",timeout=30000);g.screenshot(path=f'/tmp/x{i}.png')
-    g.wait_for_function("dig.shop",timeout=30000);g.wait_for_timeout(2500);g.screenshot(path='/tmp/x13.png');print('进餐厅',g.evaluate("[dig.trip,dig.shop.stock.length]"));g.mouse.click(60,40);g.wait_for_timeout(300)
+    g.wait_for_function("dig.shop",timeout=30000);g.wait_for_timeout(2500);g.screenshot(path='/tmp/x13.png');print('进餐厅',g.evaluate("[dig.trip,dig.shop.stock.length]"));g.evaluate("dig.start()");g.wait_for_timeout(300)
     play();print('再挖一趟',g.evaluate("[dig.trip,document.getElementById('home').hidden]"));g.click('#home',force=True);g.wait_for_timeout(500);g.mouse.click(230,400);g.wait_for_timeout(200);g.wait_for_timeout(300);print('点一下跳过',g.evaluate("!!dig.shop"),e);b.close()
 o=Image.new('RGB',(3220,1600))
 for i in range(14):o.paste(Image.open(f'/tmp/x{i}.png').convert('RGB'),(i%7*460,i//7*800))

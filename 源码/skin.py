@@ -83,6 +83,9 @@ exec(open('trip.py').read())
 exec(open('price.py').read())
 exec(open('earth.py').read())
 exec(open('shop.py').read())
+exec(open('score.py').read())
+exec(open('cookbook.py').read())
+exec(open('leave.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset

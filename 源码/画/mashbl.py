@@ -15,7 +15,7 @@ def build(z):
     C=mix(hexc(base),hexc(dk),np.clip(.62-fo*.72+w1*.07,0,1)); C=mix(C,hexc('#fff3d2'),np.clip(w2*.25-.05,0,.4)*(z<3)); G=np.zeros_like(H)
     rn=np.random.default_rng(90+z); side=lambda:rn.choice([-1,1])*TW*.5*rn.uniform(.62,1.0)
     if z in(0,1): # 化开的黄油：低处一条条的
-        b=np.clip((.42-fo-np.abs(w1-.3)*.55)*5,0,1); H=H*(1-b*.5)+b*.07; C=mix(C,hexc('#ffc62e'),b*.85); G=b
+        b=np.clip((.30-fo-np.abs(w1-.3)*.75)*5,0,1); H=H*(1-b*.4)+b*.05; C=mix(C,hexc('#ffcf58'),b*.62); G=b   # 只留一点点
     if z==2: # 肉汁湖：两边有洞
         hole=np.zeros_like(H)
         for i,(x,y,rx,ry) in enumerate(((-1.75,1.9,.85,1.0),(1.8,-.6,.95,1.2),(-1.9,-2.4,.8,.75),(1.9,2.9,.7,.6))):
@@ -34,15 +34,15 @@ def build(z):
         for d in(-TH,0,TH):
             if -TH/2-r<y+d<TH/2+r: fn(y+d)
     from tavern_bits import spoon
-    if z==1:
+    if 0: # 土豆块去掉了，太像能抓的
         for i in range(11):
             x,y=side(),rn.uniform(-.5,.5)*TH; s=rn.uniform(.30,.62) if abs(x)>1.5 else rn.uniform(.16,.26); a=rn.uniform(0,3); rep(lambda Y_:rock(x,Y_,hz(x,y)+s*.10,s,a,i),y,1)
     if z in(0,1,2,3):
         for i in range({0:16,1:12,2:10,3:9}[z]): x,y=rn.uniform(-.5,.5)*TW,rn.uniform(-.5,.5)*TH; a,s=rn.uniform(0,6),rn.uniform(.05,.085); rep(lambda Y_:leaf((x,Y_,hz(x,y)+.035),a,s,.2,i,'#5a8f34'),y,.2)
         for i in range(46): x,y=rn.uniform(-.5,.5)*TW,rn.uniform(-.5,.5)*TH; s=rn.uniform(.010,.020); rep(lambda Y_:blob((x,Y_,hz(x,y)+s*.5),(s,s*.8,s*.7),'#2c1a10',i,1,rough=.7,n=.3,res=8,coat=0,sss=0),y,.1)
-    if z==0:
+    if 0: # 黄油块也去掉
         for i in range(5): x,y=side(),rn.uniform(-.5,.5)*TH; s=rn.uniform(.15,.24); a=rn.uniform(0,3); rep(lambda Y_:blob((x,Y_,hz(x,y)+s*.25),(s,s*.75,s*.42),'#ffd23e',i,1,rough=.25,n=.04,col2='#ffbe22',pw=.42,rot=a,res=40,coat=.5,sss=.25),y,.5)
-    if z==3:
+    if 0: # 洋葱圈和勺子也去掉
         for i in range(8):
             x,y=side(),rn.uniform(-.5,.5)*TH; R_=rn.uniform(.20,.36); a=rn.uniform(-.35,.35); c0=['#e8d3b0','#c98ab0','#dcb87a'][i%3]
             def ring(Y_): t=np.linspace(0,2*np.pi,97); P=np.stack([x+R_*np.cos(t),Y_+R_*np.sin(t)*.92,hz(x,y)+.03+a*R_*np.cos(t)],-1); V,_,_=tube(P,np.full(97,.042),14); grid(V,np.tile(hexc(c0),(97,14,1))*(.8+.3*np.sin(np.arange(14)))[None,:,None],closev=True,mat=mat('on',rough=.25,coat=.5,sss=.2,sc=.05),idc=1)

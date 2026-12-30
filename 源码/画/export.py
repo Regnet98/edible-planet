@@ -10,6 +10,15 @@ if 'mash' in what:
         if z<4: L=c.mean(-1,keepdims=True); c=np.clip((c**1.16)*np.array([.985,.965,.93],np.float32),0,1); m=c.mean((0,1)); c=m+(c-m)*[.92,.95,.95,.90][z]
         else: m=c.mean((0,1)); c=m*1.02+(c-m)*.80
         ov=int(c.shape[0]*.16); h_=c.shape[0]-ov; w=np.linspace(0,1,ov,dtype=np.float32)[:,None,None]; w=w*w*(3-2*w); c=np.concatenate([c[:ov]*w+c[h_:]*(1-w),c[ov:h_]]); c=cv2.resize(c,(c.shape[1],h_+ov)) # 上下接得上
+        if z in(1,3): # 扁平的浅色图形：一眼看得出不是东西
+            h,w_=c.shape[:2]; rn=np.random.default_rng(z); M=np.zeros((h,w_),np.float32)
+            for i in range(9):
+                x,y=(rn.uniform(-.02,.24) if i%2 else rn.uniform(.76,1.02))*w_,(i+rn.uniform(.1,.9))/9*h; R=rn.uniform(.05,.09)*w_; t=np.linspace(0,2*np.pi,60); a=rn.uniform(0,3); k=1+.10*np.sin(t*2+i)+.05*np.sin(t*3+a); e=.74 if z==1 else .95; p=np.stack([x+R*k*(np.cos(t)*np.cos(a)-e*np.sin(t)*np.sin(a)),y+R*k*(np.cos(t)*np.sin(a)+e*np.sin(t)*np.cos(a))],-1)
+                for d in(-h,0,h):
+                    q=(p+[0,d]).astype(np.int32)
+                    if z==1: cv2.fillPoly(M,[q],1.); cv2.ellipse(M,(int(x-R*.3),int(y-R*.15+d)),(int(R*.10),int(R*.07)),0,0,360,.45,-1); cv2.ellipse(M,(int(x+R*.28),int(y+R*.2+d)),(int(R*.09),int(R*.06)),0,0,360,.45,-1)
+                    else: cv2.polylines(M,[q],True,1.,int(R*.24)); cv2.polylines(M,[((p-[x,y])*.55+[x,y+d]).astype(np.int32)],True,.8,int(R*.14))
+            M=cv2.GaussianBlur(M,(0,0),1.6)[...,None]; c=c*(1-M*np.array([.085,.115,.16],np.float32))
         cv2.imwrite(G+f'e_mash{z}.jpg',(cv2.resize(np.clip(c,0,1).astype(np.float32),(1000,1706),interpolation=cv2.INTER_AREA)[...,::-1]*255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,82])
 if 'land' in what:
     for a,b,w in(('lfar','e_far',1070),('lmid','e_mid',1050),('lnear','e_near',1040)):
@@ -31,3 +40,9 @@ if 'room' in what:
         q=cv2.imread(G+a+'.png',-1).astype(np.float32)/255; h,w=q.shape[:2]; al=np.clip((q[...,3]-.55)*2.2,0,1); C=(q[...,2::-1]*al[...,None]+.93*(1-al[...,None])).astype(np.float32); P=akf(C,3.2); L=P.max(-1); t=L*7+fbm(h,w,30,i+3)*.3; f=t-np.floor(t); Lq=(np.floor(t)+np.clip((f-.4)/.2,0,1))/7; P=P*((L*.5+Lq*.5)/np.maximum(L,1e-3))[...,None]*(1+fbm(h,w,40,i+9)[...,None]*.05); P=np.clip(P*1.08+.02,0,1)*np.array([1,.97,.92],np.float32); e=np.clip(B((cv2.morphologyEx((al>.5).astype(np.uint8),cv2.MORPH_GRADIENT,np.ones((3,3)))>0).astype(np.float32),1.)*2.0,0,1)*np.clip(1+.4*fbm(h,w,40,i+20),.3,1); P=P*(1-e[...,None])+np.array([.17,.085,.05],np.float32)*e[...,None]; png((np.dstack([np.clip(P,0,1)[...,::-1],np.maximum(al,e)])*255).astype(np.uint8),b+'.png')
     for n in('opa','oma','student','tourist','boss'): q=cv2.imread(f'p_{n}.png',-1); png(cv2.resize(q,(480,615),interpolation=cv2.INTER_AREA),'p_'+n+'.png')
     import shutil; shutil.copy('folk.json',G+'folk.json')
+if 'meal' in what:
+    pl=load('f_plate'); 
+    for f in sorted(os.listdir('.')):
+        if not(f.startswith('m_') and f.endswith('.exr')): continue
+        n=f[2:-4]; paint(f[:-4],'/tmp/q.png',rgba=(.96,.94,.89),scale=.9,detail=.7,line=.95,vivid=1.10,levels=7,rad=2.4,grain=.6,hiw=.5); q=cv2.imread('/tmp/q.png',-1); png(cv2.resize(q,(600,600),interpolation=cv2.INTER_AREA),'m_'+n+'.png')
+        d=load(f[:-4])['Diffuse Color'][...,:3]; p=cv2.resize(pl['Diffuse Color'][...,:3].astype(np.float32),d.shape[1::-1]); m=(np.abs(d-p).max(-1)>.06).astype(np.uint8); m=cv2.morphologyEx(cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5))),cv2.MORPH_CLOSE,np.ones((9,9))); a=cv2.resize(cv2.GaussianBlur(m.astype(np.float32),(0,0),1.5),(200,200),interpolation=cv2.INTER_AREA); s=np.zeros((200,200,4),np.uint8); s[...,:3]=(30,16,26); s[...,3]=(np.clip(a,0,1)*255).astype(np.uint8); png(s,'q_'+n+'.png'); print(n)
