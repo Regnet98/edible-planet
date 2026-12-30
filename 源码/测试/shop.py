@@ -51,6 +51,6 @@ with sync_playwright() as p:
     print('fps',q("()=>new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t>2000?r(n/2):requestAnimationFrame(f)};f()})"))
     # 出门：先看到餐厅，点餐厅回去；往上滑到星空，往下滑回来
     tap(52,27,300);assert q("!dig.shop&&dig.lv.st")=='out';pg.wait_for_function("dig.lv.st==='yard'");pg.wait_for_timeout(300);tap(200,450,900);assert q("!!dig.shop");tap(52,27,300);pg.wait_for_function("dig.lv.st==='yard'");pg.wait_for_timeout(300)
-    drag((200,600),(200,480));pg.wait_for_function("dig.lv.st==='pick'");pg.wait_for_timeout(300);tap(326,150);assert q("dig.lv.st")=='pick';drag((200,300),(200,420));assert q("dig.lv.st")=='yard';pg.wait_for_timeout(1500);assert q("dig.lv.st==='yard'&&dig.lv.p<.05");pg.keyboard.press('ArrowUp');pg.wait_for_function("dig.lv.st==='pick'");pg.wait_for_timeout(300)
-    tap(200,318);assert q("dig.lv.st")=='fly';pg.wait_for_function("!dig.lv",timeout=9000);assert q("dig.s.mode")=='down'
+    drag((200,600),(200,480));pg.wait_for_function("dig.lv.st==='pick'");pg.wait_for_timeout(300);tap(200,120);assert q("dig.lv.st")=='pick';drag((200,300),(200,420));assert q("dig.lv.st")=='yard';pg.wait_for_timeout(1500);assert q("dig.lv.st==='yard'&&dig.lv.p<.05");pg.keyboard.press('ArrowUp');pg.wait_for_function("dig.lv.st==='pick'");pg.wait_for_timeout(300)
+    tap(108,350);pg.wait_for_function("dig.lv.st==='fly'");assert q('dig.planet')=='pot';pg.wait_for_function("!dig.lv",timeout=9000);assert q("dig.s.mode")=='down'
     print('errors',e);b.close()

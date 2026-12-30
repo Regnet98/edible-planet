@@ -90,6 +90,8 @@ exec(open('diner.py').read())
 exec(open('stove.py').read())
 exec(open('till.py').read())
 exec(open('dug.py').read())
+exec(open('planets.py').read())
+exec(open('pause.py').read())
 txt=set(_re.sub(r'data:[^"\']+','',s))|set('0123456789+/×'); faces=''; miss=set(txt)
 from fontTools.ttLib import TTFont
 from fontTools import subset
