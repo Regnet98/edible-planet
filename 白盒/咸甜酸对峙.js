@@ -1,0 +1,12 @@
+// 味道 0咸 1甜 2酸。每种两万局。me/he：0=乱玩 1=一句话技巧
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pk=a=>a[r(0,a.length-1)],sh=a=>{for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a},cmp=(a,b)=>a>b?1:a<b?0:.5,rm=(h,c)=>h.splice(h.indexOf(c),1)[0];
+const beats=(a,b)=>a===(b+1)%3; let big=[];
+const G={
+ 三味一口(me,he){const d=sh(Array.from({length:36},(_,i)=>i%3)),H=[d.splice(0,4),d.splice(0,4)],S=[me,he],p=[0,0],L=[];let w=r(0,1),mx=0;while(H[0].length||H[1].length){const h=H[w];if(h.length){const n=L.length,done=c=>n>1&&new Set([c,L[n-1],L[n-2]]).size===3;let c;if(Math.random()<S[w]){c=h.find(done);if(c===undefined&&n)c=h.find(x=>x===L[n-1])}if(c===undefined)c=pk(h);rm(h,c);const f=done(c);L.push(c);if(f){p[w]+=L.length;mx=Math.max(mx,L.length);L.length=0}if(d.length)h.push(d.pop())}w=1-w}big.push(mx);return cmp(p[0],p[1])},
+ 忌口(me){let bad=0,last=-1;for(let i=0;i<5;i++){const no=last>=0&&Math.random()<.6?last:r(0,2),c=me&&last>=0?pk([0,1,2].filter(x=>x!==last)):r(0,2);if(c===no)bad++;last=c}return bad<2?1:0},
+ 数着出(me,he){const H=[[0,0,1,1,2,2],[0,0,1,1,2,2]],S=[me,he],p=[0,0];for(let k=0;k<6;k++){const c=[0,1].map(w=>{if(!S[w])return pk(H[w]);const o=H[1-w],e=x=>o.filter(y=>beats(x,y)).length-o.filter(y=>beats(y,x)).length;const m=Math.max(...H[w].map(e));return pk(H[w].filter(x=>e(x)===m))});rm(H[0],c[0]);rm(H[1],c[1]);if(beats(c[0],c[1]))p[0]++;if(beats(c[1],c[0]))p[1]++}return cmp(p[0],p[1])},
+ 抢着加料(me,he){const J=[0,0,0],nw=()=>({t:r(0,2),v:r(1,4)}),H=[0,1].map(()=>[nw(),nw(),nw()]),S=[me,he];let w=r(0,1);for(;;){const h=H[w],c=S[w]?h.slice().sort((a,b)=>J[a.t]+a.v-J[b.t]-b.v)[0]:pk(h);J[c.t]+=c.v;if(J[c.t]>10)return w?1:0;rm(h,c);h.push(nw());w=1-w}},
+ 掀盖子(me){const h=[r(0,2),r(0,2),r(0,2)];let a=0,b=0,mad=false;for(let i=0;i<5;i++){const q=r(0,2),c=me&&h.includes(q)?q:pk(h),lift=Math.random()<(mad?.7:.4);rm(h,c);h.push(r(0,2));if(!lift)a++;else if(c===q)a+=2;else{b+=2;mad=true;continue}mad=false}return cmp(a,b)}};
+const N=20000,run=(f,a,b)=>{let w=0,t=0;for(let i=0;i<N;i++){const x=f(a,b);w+=x===1;t+=x===.5}return[w/N*100,t/N*100].map(x=>x.toFixed(1))};
+for(const[n,f]of Object.entries(G)){const o=[[0,0],[1,0],[1,1]].map(([a,b])=>{big=[];const z=run(f,a,b);if(big.length){big.sort((x,y)=>x-y);z.push('一局最大一口 中位'+big[N/2]+' 前一成'+big[N*.9])}return z.join('/')});console.log(n,'乱玩',o[0],'| 会玩',o[1],'| 都会玩',o[2])}
+console.log('三味一口，客人聪明程度：');for(const q of[0,.25,.5,.75,1])console.log(q,'乱玩赢',run(G.三味一口,0,q)[0],'会玩赢',run(G.三味一口,1,q)[0],'偶尔犯错的人赢',run(G.三味一口,.8,q)[0]);
