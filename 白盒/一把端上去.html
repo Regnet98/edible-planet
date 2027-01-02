@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px soli
 <div class="row"><b id="day"></b><span class="big" id="money"></span><span><button id="deckb" hidden>卡组</button> <button id="help">玩法</button></span></div>
 <section class="box" id="rules"><p class="big">他要什么味道，你就一把端上去；端得越多越值钱，别超过他的底线。</p>
 <p>每张牌有两个数字：<b>味道</b>占他的底线，<b>钱</b>是你赚的。</p><p>他从左往右吃，第 1 道算 1 倍，第 2 道 2 倍，第 3 道 3 倍……<b>钱多的留到最后</b>。</p>
-<p><b class="ok">味道刚好压在底线上</b>：翻三倍！<br><b class="bad">超过了</b>：超的那道退回，钱减半。</p>
+<p><b class="ok">刚好是底线</b>：多给一半小费<br><b>差 1 或 2</b>：原价<br><b class="bad">太淡（差 3 或更多）</b>：只给一半<br><b class="bad">太重（超过了）</b>：超的那道退回，只给一半</p>
 <p>抓到一样的就<b>升级</b>：钱变多，味道不变。有黑色标签的牌带<b>技能</b>。</p><button class="main" id="begin">开始</button></section>
 <section class="box" id="prep" hidden></section><section class="box" id="deck" hidden></section><section id="game" hidden><div class="box"><div class="row"><b class="big" id="who"></b><span id="lim"></span></div><p class="big" id="say" aria-live="polite"></p><p class="sm" id="log"></p></div>
 <div id="cash"></div><div class="g plate" id="plate"></div>
@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px soli
 <div id="bot"><button class="main" id="serve"></button><p class="sm" id="tip">点牌放上去，按你点的顺序吃。点上面的牌拿回来。</p><div class="g" id="hand"></div></div><p class="sm" id="help2"></p></section></main>
 <script>
 // ---- 规则 ----
-const T = ['咸', '甜', '酸'], MAXV = 6, GOAL = [550, 800, 1100, 1400, 1700];
+const T = ['咸', '甜', '酸'], MAXV = 6, GOAL = [370, 480, 650, 850, 1000];
 const GUEST = [{n: '小孩', w: [6, 9]}, {n: '老奶奶', w: [7, 11]}, {n: '上班族', w: [9, 13]}, {n: '学生', w: [10, 14]}, {n: '大胡子', w: [12, 17]}, {n: '隔壁老板', w: [8, 16]}];
 const NAME = [['豆腐', '玉米', '饺子', '薯条', '香肠', '培根'], ['苹果', '曲奇', '布丁', '甜甜圈', '蛋糕', '巧克力'], ['番茄', '橙汁', '酸奶', '菠萝', '酸黄瓜', '酸菜']];
 const SKILL = {开胃: '放第一道：从 3 倍开始', 压轴: '放最后一道：它的钱翻倍', 清淡: '不占味道', 双份: '一道算两道', 带路: '吃完多摸 2 张牌', 解腻: '这一把超了也不减半'}, NEED = [1, 2, 4, 8, 16], STEP = 3;
@@ -48,13 +48,13 @@ const newGuest = u => ({u, L: rnd(...u.w), lo: u.w[0], hi: u.w[1]});
 function eat(p, L) {                         // 一把菜从左吃到右
   const has = k => p.some(c => c.k === k); if (has('黄瓜')) L += 3; let s = 0, m = 0, over = false, k = p[0] && p[0].k === '开胃' ? 2 : 0; const S = [], plus = has('蛋糕') ? 3 : 0;
   p.forEach((c, i) => { if (over) return S.push(null); if (s + heavy(c) > L) { over = true; return S.push(-1); } s += heavy(c); let v = cash(c) * (++k + plus); if (c.k === '双份') v += cash(c) * (++k + plus); if (c.k === '压轴' && i === p.length - 1) v *= 2; m += v; S.push(v); });
-  const hit = !over && s === L, x = (hit ? 3 : over && !has('解腻') ? .5 : 1) * (has('火腿') ? 2 : 1), B = has('黄瓜') ? 3 : 0; return {S, s: s - B, raw: s, over, hit, base: m, m: Math.floor(m * x), x, f: over ? '超' : hit ? '正好' : L - s <= 2 ? '近' : '远'};
+  const hit = !over && s === L, far = !over && !hit && L - s > 2, x = (hit ? 1.5 : far || over && !has('解腻') ? .5 : 1) * (has('火腿') ? 2 : 1), B = has('黄瓜') ? 3 : 0; return {S, s: s - B, raw: s, over, hit, base: m, m: Math.floor(m * x), x, f: over ? '超' : hit ? '正好' : L - s <= 2 ? '近' : '远'};
 }
 function learn(K, r, sent) { return K.filter(x => r.hit ? x === r.s : r.over ? x >= r.s && x < r.s + heavy(sent[r.S.indexOf(-1)]) : r.f === '近' ? x > r.s && x <= r.s + 2 : x > r.s + 2); }
 if (typeof module !== 'undefined') module.exports = {GUEST, GOAL, rnd, shuffle, startDeck, offers, take, pack, refill, HAND, cash, heavy, newGuest, eat, learn};
 // ---- 界面 ----
 if (typeof document !== 'undefined') {
-const $ = i => document.getElementById(i), wait = ms => new Promise(r => setTimeout(r, ms)); let no = 0, D = null, G, deck = null, busy = false; const goal = () => GOAL[no] || 1700 + (no - 4) * 300;
+const $ = i => document.getElementById(i), wait = ms => new Promise(r => setTimeout(r, ms)); let no = 0, D = null, G, deck = null, busy = false; const goal = () => GOAL[no] || 1000 + (no - 4) * 150;
 const nm = c => c.leg ? c.leg.n : NAME[c.t][c.v - 1], tag = c => c.k ? `<i class="${c.leg ? 'lg' : ''}">${c.k}</i>` : `<em>${lvOf(c.n)} 级</em>`, face = c => `<span>${nm(c).slice(0, 4)}</span><span>味道</span><b>${heavy(c)}</b><u>钱 ${cash(c)}</u>${tag(c)}`, desc = c => c.leg ? `<b>${c.leg.n}</b>：${c.leg.d}` : `<b>${c.k}</b>：${SKILL[c.k]}`;
 const sortH = () => D.h.sort((a, b) => a.t - b.t || a.v - b.v), fill = (x = 0) => { refill(D, HAND + x); sortH(); };
 function newDay() { if (!deck) { deck = startDeck(); pack(deck); } D = {h: [], pile: [], out: [], g: 0, m: 0, who: shuffle(GUEST.slice()).slice(0, 5)}; $('rules').hidden = true; $('deck').hidden = true; $('deckb').hidden = true; $('game').hidden = true; prep(); scrollTo(0, 0); }
@@ -77,9 +77,9 @@ $('serve').onclick = async () => {
   const t = G.ask[G.i]; if (!G.p.length) { G.notes.push(`${T[t]}的：没有菜`); if (G.i === 2) { $('bot').hidden = true; return leave(); } G.i++; fill(); G.say = `“那来点${T[G.ask[G.i]]}的。”`; return draw(); }
   busy = true; const r = eat(G.p, G.L), cash_ = $('cash'); let n = 0; G.say = '他开始吃了……'; $('end').hidden = true;
   for (let i = 0; i < G.p.length; i++) { await wait(i ? 520 : 250); if (r.S[i] > 0) n += r.S[i]; draw(r, i); cash_.textContent = n; if (r.S[i] === -1) break; }
-  await wait(650); cash_.classList.remove('boom'); void cash_.offsetWidth; cash_.classList.add('boom'); cash_.innerHTML = r.x > 1 ? `<span class="ok">${n} × ${r.x} = ${r.m}！</span>` : r.x < 1 ? `<span class="bad">${n} 减半 = ${r.m}</span>` : `${r.m}`;
+  await wait(650); cash_.classList.remove('boom'); void cash_.offsetWidth; cash_.classList.add('boom'); cash_.innerHTML = r.x < 1 ? `<span class="bad">${n}，只给一半 = ${r.m}</span>` : r.x > 1 ? `<span class="ok">${n} × ${r.x} = ${r.m}！</span>` : `${r.m}`;
   const cut = r.over ? r.S.indexOf(-1) : G.p.length, used = G.p.slice(0, cut), back = G.p.slice(cut), wide = G.p.some(c => c.k === '黄瓜') ? '（放宽了 3 分）' : '';
-  G.say = {正好: '“就是这个味！！”', 超: `“太${T[t]}了！”`, 近: '“不错，再重一点点就好了。”', 远: '“有点淡，还差得远。”'}[r.f]; G.notes.push(`${T[t]}的：吃了 ${r.raw}，${{正好: '刚好压线', 超: `再加 ${r.over ? heavy(G.p[cut]) : 0} 就超了`, 近: '只差 1 或 2', 远: '还差 3 或更多'}[r.f]}${wide}，赚 ${r.m}`);
+  G.say = {正好: '“就是这个味！！多给你一半小费！”', 超: `“太${T[t]}了！只给一半！”`, 近: '“不错，按原价给。”', 远: '“太淡了，只给一半。”'}[r.f]; G.notes.push(`${T[t]}的：吃了 ${r.raw}，${{正好: '刚好压线', 超: `再加 ${r.over ? heavy(G.p[cut]) : 0} 就超了`, 近: '只差 1 或 2', 远: '还差 3 或更多'}[r.f]}${wide}，赚 ${r.m}`);
   D.m += r.m; G.pot += r.m; draw(r, 99); const last = G.i === 2; $('bot').hidden = true;
   end('', [[last ? '送客' : `他还要${T[G.ask[G.i + 1]]}的`, () => { D.out.push(...used); D.h.push(...back); G.p = []; busy = false; if (last) { sortH(); return leave(); } G.i++; fill(used.some(c => c.k === '带路') ? 2 : 0); G.say = `“再来点${T[G.ask[G.i]]}的！”`; cash_.textContent = ''; $('end').hidden = true; $('bot').hidden = false; draw(); }, 1]]);
 };
