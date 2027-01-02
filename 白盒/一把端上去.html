@@ -8,62 +8,73 @@ main{overflow-x:clip;max-width:480px;margin:0 auto;padding:10px 12px 28px}p{marg
 button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid #666;border-radius:8px;background:#fff;padding:6px 12px}button:disabled{cursor:default}button:focus-visible{outline:3px solid #222;outline-offset:2px}
 .main{background:#222;color:#fff;border-color:#222;font-weight:700;width:100%;min-height:52px;margin-top:10px}.main:disabled{opacity:.35}.big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .t0{background:#bcd8f2}.t1{background:#f8c6d6}.t2{background:#d3e89a}.chip{display:inline-block;padding:0 9px;border-radius:5px;font-weight:700}
-.g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}.c{min-height:66px;padding:5px 1px;text-align:center;border:2px solid #0004;font-size:14px;font-weight:600;line-height:1.2;border-radius:8px}.c b{display:block;font-size:25px;font-variant-numeric:tabular-nums}.dim{opacity:.38}
-.plate{min-height:94px;align-content:start}.plate .e{text-align:center;font-weight:700;font-size:15px;min-height:22px}.slot{border:2px dashed #aaa;border-radius:8px;min-height:66px}.eat{outline:4px solid #222}.no{opacity:.4;text-decoration:line-through}
+.g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}.c{min-height:66px;padding:5px 1px;text-align:center;border:2px solid #0004;font-size:14px;font-weight:600;line-height:1.2;border-radius:8px}.c b{display:block;font-size:25px;font-variant-numeric:tabular-nums}.dim{opacity:.38}.c{min-height:104px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%}.c u{text-decoration:none;font-size:14px;font-weight:700}.c i{font-style:normal;font-size:13px;background:#222;color:#fff;border-radius:4px;padding:0 6px}.c i.lg{background:#8a5a00}.c em{font-style:normal;font-size:13px;font-weight:600}.cnt{text-align:center;font-size:13px;color:#55504a}
+.plate{min-height:128px;align-content:start}.plate .e{text-align:center;font-weight:700;font-size:15px;min-height:22px}.slot{border:2px dashed #aaa;border-radius:8px;min-height:104px}.eat{outline:4px solid #222}.no{opacity:.4;text-decoration:line-through}
 #cash{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;min-height:48px}.ok{color:#14591f}.bad{color:#a3211a}.sm{font-size:15px;color:#55504a}.pick{display:grid;gap:8px;margin-top:8px}.pick button{text-align:left}
 .boom{animation:b .5s}@keyframes b{40%{transform:scale(1.35)}}@media(prefers-reduced-motion:reduce){.boom{animation:none}}
 </style></head><body><main>
-<div class="row"><b id="day"></b><span class="big" id="money"></span><button id="help">怎么玩</button></div>
+<div class="row"><b id="day"></b><span class="big" id="money"></span><span><button id="deckb" hidden>卡组</button> <button id="help">玩法</button></span></div>
 <section class="box" id="rules"><p class="big">他要什么味道，你就一把端上去；端得越多越值钱，别超过他的底线。</p>
-<p>他从左往右吃。第 1 道算 1 倍，第 2 道 2 倍，第 3 道 3 倍……所以<b>小菜先上，大菜留到最后</b>。</p>
-<p><b class="ok">刚好压在底线上</b>：这一轮翻三倍！<br><b class="bad">超过了</b>：超的那道退回，这一轮的钱少一半。</p>
-<p>底线是多少，他不说。他要三次菜，底线都一样，吃完会告诉你离得近不近。</p><button class="main" id="begin">开始</button></section>
-<section id="game" hidden><div class="box"><div class="row"><b class="big" id="who"></b><span id="lim"></span></div><p class="big" id="say" aria-live="polite"></p><p class="sm" id="log"></p></div>
+<p>每张牌有两个数字：<b>味道</b>占他的底线，<b>钱</b>是你赚的。</p><p>他从左往右吃，第 1 道算 1 倍，第 2 道 2 倍，第 3 道 3 倍……<b>钱多的留到最后</b>。</p>
+<p><b class="ok">味道刚好压在底线上</b>：翻三倍！<br><b class="bad">超过了</b>：超的那道退回，钱减半。</p>
+<p>抓到一样的就<b>升级</b>：钱变多，味道不变。有黑色标签的牌带<b>技能</b>。</p><button class="main" id="begin">开始</button></section>
+<section class="box" id="deck" hidden></section><section id="game" hidden><div class="box"><div class="row"><b class="big" id="who"></b><span id="lim"></span></div><p class="big" id="say" aria-live="polite"></p><p class="sm" id="log"></p></div>
 <div id="cash"></div><div class="g plate" id="plate"></div>
 <section class="box" id="end" hidden></section>
 <div id="bot"><button class="main" id="serve"></button><p class="sm" id="tip">点牌放上去，按你点的顺序吃。点上面的牌拿回来。</p><div class="g" id="hand"></div></div><p class="sm" id="help2"></p></section></main>
 <script>
 // ---- 规则 ----
-const T = ['咸', '甜', '酸'], MAXV = 6, GOAL = [1, 1.3, 1.6, 2], BASE = 750;
+const T = ['咸', '甜', '酸'], MAXV = 6, GOAL = [500, 700, 950, 1250, 1550];
 const GUEST = [{n: '小孩', w: [6, 9]}, {n: '老奶奶', w: [7, 11]}, {n: '上班族', w: [9, 13]}, {n: '学生', w: [10, 14]}, {n: '大胡子', w: [12, 17]}, {n: '隔壁老板', w: [8, 16]}];
-const HELP = {铁锅: '咸的每道多算 4 倍', 糖罐: '甜的每道多算 4 倍', 醋坛: '酸的每道多算 4 倍', 小碟子: '1 分和 2 分的菜，钱当 8 分算', 开胃汤: '第 1 道就从 4 倍开始', 大盘子: '手里多拿 2 张牌', 打包盒: '超过底线，钱也不减半', 老熟人: '底线的范围缩小一半', 招财猫: '刚好压线，翻六倍'};
-const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }, card = () => ({t: rnd(0, 2), v: rnd(1, MAXV)});
-const handSize = H => 10 + (H.includes('大盘子') ? 2 : 0);
-function newGuest(u, H) { const L = rnd(...u.w); let [a, b] = u.w; if (H.includes('老熟人')) { const s = Math.ceil((b - a) / 2); a = Math.max(a, L - rnd(0, s)); b = Math.min(b, a + s); if (b < L) b = L; } return {u, L, lo: a, hi: b}; }
-function eat(p, L, H) {                      // 一把菜从左吃到右
-  let s = 0, m = 0, over = false; const S = []; p.forEach((c, i) => { if (over) return S.push(null); if (s + c.v > L) { over = true; return S.push(-1); } s += c.v; const k = i + 1 + (H.includes('开胃汤') ? 3 : 0) + (H.includes(['铁锅', '糖罐', '醋坛'][c.t]) ? 4 : 0), v = (H.includes('小碟子') && c.v < 3 ? 8 : c.v) * k; m += v; S.push(v); });
-  const hit = !over && s === L, x = hit ? (H.includes('招财猫') ? 6 : 3) : over && !H.includes('打包盒') ? .5 : 1; return {S, s, over, hit, base: m, m: Math.floor(m * x), x, f: over ? '超' : hit ? '正好' : L - s <= 2 ? '近' : '远'};
+const NAME = [['豆腐', '玉米', '饺子', '薯条', '香肠', '培根'], ['苹果', '曲奇', '布丁', '甜甜圈', '蛋糕', '巧克力'], ['番茄', '橙汁', '酸奶', '菠萝', '酸黄瓜', '酸菜']];
+const SKILL = {开胃: '放第一道：从 3 倍开始', 压轴: '放最后一道：它的钱翻倍', 清淡: '不占味道', 双份: '一道算两道', 带路: '吃完多摸 2 张牌', 解腻: '这一把超了也不减半'}, NEED = [1, 2, 4, 8, 16], STEP = 3;
+const LEG = [{t: 0, v: 6, n: '伊比利亚火腿', k: '火腿', d: '这一把，所有的钱翻倍'}, {t: 1, v: 5, n: '皇家水果蛋糕', k: '蛋糕', d: '这一把，每道都多算 3 倍'}, {t: 2, v: 3, n: '施普雷林区酸黄瓜', k: '黄瓜', d: '这一把，他的底线放宽 3 分'}];
+const lvOf = n => NEED.filter(x => n >= x).length, cash = c => c.v + (c.k ? 0 : (lvOf(c.n) - 1) * STEP), heavy = c => c.k === '清淡' ? 0 : c.v;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mk = (t, v, k = '') => ({t, v, k, n: 1});
+function startDeck() { const d = shuffle([0, 1, 2].flatMap(t => [1, 2, 3, 4, 5, 6].map(v => mk(t, v)))).slice(0, 16), ks = shuffle(Object.keys(SKILL)), l = LEG[rnd(0, 2)]; return [...d, ...[0, 1, 2].map(t => mk(t, rnd(2, 5), ks[t])), {...mk(l.t, l.v, l.k), leg: l}]; }   // 20 张：16 张普通，3 张带技能，1 张传说
+function offers(deck, day) { const O = [], low = shuffle(deck.filter(c => !c.k && c.n < 16)).sort((a, b) => b.n - a.n + rnd(-1, 1)); for (const c of low.slice(0, 2)) O.push({up: c, q: rnd(1, 2) + day + (c.n >= 4 ? 2 : 0)}); const t = rnd(0, 2), L = LEG.filter(l => !deck.some(c => c.leg === l)); if (day > 0 && L.length && deck.filter(c => c.leg).length < 2 && Math.random() < .2) O.push({add: {...mk(L[0].t, L[0].v, L[0].k), leg: L[0]}}); else O.push({add: mk(t, rnd(1, 6), pickOf(Object.keys(SKILL)))}); while (O.length < 3) O.push({add: mk(rnd(0, 2), rnd(1, 6), pickOf(Object.keys(SKILL)))}); return O; }
+const pickOf = a => a[rnd(0, a.length - 1)], worst = (deck, t) => deck.filter(c => !c.k && c.t === t).sort((a, b) => a.n - b.n || b.v - a.v)[0] || deck.filter(c => !c.k).sort((a, b) => a.n - b.n)[0] || deck[0];
+function take(deck, o) { if (o.up) o.up.n += o.q; else deck.splice(deck.indexOf(worst(deck, o.add.t)), 1, o.add); }
+const newGuest = u => ({u, L: rnd(...u.w), lo: u.w[0], hi: u.w[1]});
+function eat(p, L) {                         // 一把菜从左吃到右
+  const has = k => p.some(c => c.k === k); if (has('黄瓜')) L += 3; let s = 0, m = 0, over = false, k = p[0] && p[0].k === '开胃' ? 2 : 0; const S = [], plus = has('蛋糕') ? 3 : 0;
+  p.forEach((c, i) => { if (over) return S.push(null); if (s + heavy(c) > L) { over = true; return S.push(-1); } s += heavy(c); let v = cash(c) * (++k + plus); if (c.k === '双份') v += cash(c) * (++k + plus); if (c.k === '压轴' && i === p.length - 1) v *= 2; m += v; S.push(v); });
+  const hit = !over && s === L, x = (hit ? 3 : over && !has('解腻') ? .5 : 1) * (has('火腿') ? 2 : 1), B = has('黄瓜') ? 3 : 0; return {S, s: s - B, raw: s, over, hit, base: m, m: Math.floor(m * x), x, f: over ? '超' : hit ? '正好' : L - s <= 2 ? '近' : '远'};
 }
-function learn(K, r, sent) { return K.filter(x => r.hit ? x === r.s : r.over ? x >= r.s && x < r.s + sent[r.S.indexOf(-1)].v : r.f === '近' ? x > r.s && x <= r.s + 2 : x > r.s + 2); }
-if (typeof module !== 'undefined') module.exports = {GUEST, HELP, BASE, GOAL, rnd, shuffle, card, handSize, newGuest, eat, learn};
+function learn(K, r, sent) { return K.filter(x => r.hit ? x === r.s : r.over ? x >= r.s && x < r.s + heavy(sent[r.S.indexOf(-1)]) : r.f === '近' ? x > r.s && x <= r.s + 2 : x > r.s + 2); }
+if (typeof module !== 'undefined') module.exports = {GUEST, GOAL, rnd, shuffle, startDeck, offers, take, cash, heavy, newGuest, eat, learn};
 // ---- 界面 ----
 if (typeof document !== 'undefined') {
-const $ = i => document.getElementById(i), NAME = [['豆腐', '玉米', '饺子', '薯条', '香肠', '培根'], ['苹果', '曲奇', '布丁', '甜甜圈', '蛋糕', '巧克力'], ['番茄', '橙汁', '酸奶', '菠萝', '酸黄瓜', '酸菜']], wait = ms => new Promise(r => setTimeout(r, ms));
-let no = 0, D = null, G, busy = false; const goal = () => Math.round(BASE * (GOAL[no] || 2 + (no - 3) * .4) / 10) * 10, sortH = () => D.h.sort((a, b) => a.t - b.t || a.v - b.v), fill = () => { while (D.h.length < handSize(D.H)) D.h.push(card()); sortH(); };
-function newDay() { D = {h: [], H: [], g: 0, m: 0, who: shuffle(GUEST.slice()).slice(0, 5)}; $('rules').hidden = true; $('game').hidden = false; guest(); }
-function guest() { G = {...newGuest(D.who[D.g], D.H), ask: shuffle([0, 1, 2]), i: 0, p: [], notes: [], pot: 0}; fill(); $('end').hidden = true; $('bot').hidden = false; $('cash').textContent = ''; G.say = `“给我来点${T[G.ask[0]]}的！”`; draw(); scrollTo(0, 0); }
-const face = c => `${NAME[c.t][c.v - 1]}<b>${c.v}</b>`;
+const $ = i => document.getElementById(i), wait = ms => new Promise(r => setTimeout(r, ms)); let no = 0, D = null, G, deck = null, busy = false; const goal = () => GOAL[no] || 1550 + (no - 4) * 300;
+const nm = c => c.leg ? c.leg.n : NAME[c.t][c.v - 1], tag = c => c.k ? `<i class="${c.leg ? 'lg' : ''}">${c.k}</i>` : `<em>${lvOf(c.n)} 级</em>`, face = c => `<span>${nm(c).slice(0, 4)}</span><span>味道</span><b>${heavy(c)}</b><u>钱 ${cash(c)}</u>${tag(c)}`, desc = c => c.leg ? `<b>${c.leg.n}</b>：${c.leg.d}` : `<b>${c.k}</b>：${SKILL[c.k]}`;
+const sortH = () => D.h.sort((a, b) => a.t - b.t || a.v - b.v), fill = (x = 0) => { while (D.h.length < 10 + x) { if (!D.pile.length) { D.pile = shuffle(D.out); D.out = []; } if (!D.pile.length) break; D.h.push(D.pile.pop()); } sortH(); };
+function newDay() { deck ??= startDeck(); D = {h: [], pile: shuffle(deck.slice()), out: [], g: 0, m: 0, who: shuffle(GUEST.slice()).slice(0, 5)}; $('rules').hidden = true; $('deck').hidden = true; $('deckb').hidden = false; $('game').hidden = false; guest(); }
+function guest() { G = {...newGuest(D.who[D.g]), ask: shuffle([0, 1, 2]), i: 0, p: [], notes: [], pot: 0}; fill(); $('end').hidden = true; $('bot').hidden = false; $('cash').textContent = ''; G.say = `“给我来点${T[G.ask[0]]}的！”`; draw(); scrollTo(0, 0); }
 function draw(r, k = -1) {
   const t = G.ask[G.i]; $('day').textContent = `第 ${no + 1} 天`; $('money').textContent = `${D.m} / ${goal()}`; $('who').textContent = `${G.u.n}（${D.g + 1} / 5）`; $('lim').innerHTML = `底线在 <b>${G.lo} 到 ${G.hi}</b>`; $('say').textContent = G.say; $('log').innerHTML = G.notes.join('<br>');
-  const P = $('plate'); P.replaceChildren(); G.p.forEach((c, i) => { const d = document.createElement('div'), b = document.createElement('button'); b.style.width = '100%'; b.className = `c t${c.t}` + (i === k ? ' eat' : '') + (r && i <= k && (r.S[i] === -1 || r.S[i] === null) ? ' no' : ''); b.innerHTML = face(c); b.onclick = () => { if (busy) return; D.h.push(G.p.splice(i, 1)[0]); sortH(); draw(); }; const e = document.createElement('div'); e.className = 'e'; if (r && i <= k) e.innerHTML = r.S[i] === -1 ? '<span class="bad">超了</span>' : r.S[i] === null ? '' : `<span class="ok">+${r.S[i]}</span>`; d.append(b, e); P.append(d); }); if (!G.p.length) P.innerHTML = '<div class="slot"></div>'.repeat(5);
-  const s = G.p.reduce((a, c) => a + c.v, 0); $('serve').textContent = s ? `一共 ${s} 分，一把端上去！` : `先选${T[t]}的菜`; const none = !s && !D.h.some(c => c.t === t); if (none) $('serve').textContent = `没有${T[t]}的菜，跟他道歉，跳过`; $('serve').disabled = busy || !s && !none;
+  const P = $('plate'); P.replaceChildren(); G.p.forEach((c, i) => { const d = document.createElement('div'), b = document.createElement('button'); b.className = `c t${c.t}` + (i === k ? ' eat' : '') + (r && i <= k && (r.S[i] === -1 || r.S[i] === null) ? ' no' : ''); b.innerHTML = face(c); b.onclick = () => { if (busy) return; D.h.push(G.p.splice(i, 1)[0]); sortH(); draw(); }; const e = document.createElement('div'); e.className = 'e'; if (r && i <= k) e.innerHTML = r.S[i] === -1 ? '<span class="bad">超了</span>' : r.S[i] === null ? '' : `<span class="ok">+${r.S[i]}</span>`; d.append(b, e); P.append(d); }); if (!G.p.length) P.innerHTML = '<div class="slot"></div>'.repeat(5);
+  const s = G.p.reduce((a, c) => a + heavy(c), 0), any = G.p.length, none = !any && !D.h.some(c => c.t === t); $('serve').textContent = any ? `味道一共 ${s}，一把端上去！` : none ? `没有${T[t]}的菜，道歉，跳过` : `先选${T[t]}的菜`; $('serve').disabled = busy || !any && !none;
   $('hand').replaceChildren(...D.h.map((c, i) => { const b = document.createElement('button'), on = c.t === t; b.className = `c t${c.t}` + (on ? '' : ' dim'); b.innerHTML = face(c); b.disabled = busy || !on; b.onclick = () => { G.p.push(D.h.splice(i, 1)[0]); draw(); }; return b; }));
-  $('help2').innerHTML = D.H.length ? '<b>帮厨：</b>' + D.H.map(h => `${h}（${HELP[h]}）`).join('，') : ''; $('tip').hidden = D.g > 0;
+  const ks = [...new Map([...G.p, ...D.h].filter(c => c.k).map(c => [c.k, c])).values()]; $('help2').innerHTML = ks.map(desc).join('<br>'); $('tip').hidden = D.g > 0;
 }
 $('serve').onclick = async () => {
-  if (!G.p.length) { G.notes.push(`${T[G.ask[G.i]]}的：没有菜`); if (G.i === 2) { $('bot').hidden = true; return leave(); } G.i++; fill(); G.say = `“那来点${T[G.ask[G.i]]}的。”`; return draw(); }
-  busy = true; const r = eat(G.p, G.L, D.H), t = G.ask[G.i], cash = $('cash'); let n = 0; G.say = '他开始吃了……'; $('end').hidden = true;
-  for (let i = 0; i < G.p.length; i++) { if (r.S[i] === null) { draw(r, i); continue; } await wait(i ? 520 : 250); if (r.S[i] > 0) n += r.S[i]; draw(r, i); cash.textContent = n; if (r.S[i] === -1) break; }
-  await wait(650); cash.classList.remove('boom'); void cash.offsetWidth; cash.classList.add('boom'); cash.innerHTML = r.hit ? `<span class="ok">${n} × ${r.x} = ${r.m}！</span>` : r.over && r.x < 1 ? `<span class="bad">${n} 减半 = ${r.m}</span>` : `${r.m}`;
-  G.say = {正好: `“就是这个味！！”`, 超: `“太${T[t]}了！”`, 近: '“不错，再重一点点就好了。”', 远: '“有点淡，还差得远。”'}[r.f]; G.notes.push(`${T[t]}的：吃了 ${r.s} 分，${{正好: '刚好是底线', 超: `再加 ${r.over ? G.p[r.S.indexOf(-1)].v : 0} 分就超了`, 近: '离底线只差 1 或 2', 远: '离底线还差 3 或更多'}[r.f]}，赚 ${r.m}`);
+  const t = G.ask[G.i]; if (!G.p.length) { G.notes.push(`${T[t]}的：没有菜`); if (G.i === 2) { $('bot').hidden = true; return leave(); } G.i++; fill(); G.say = `“那来点${T[G.ask[G.i]]}的。”`; return draw(); }
+  busy = true; const r = eat(G.p, G.L), cash_ = $('cash'); let n = 0; G.say = '他开始吃了……'; $('end').hidden = true;
+  for (let i = 0; i < G.p.length; i++) { await wait(i ? 520 : 250); if (r.S[i] > 0) n += r.S[i]; draw(r, i); cash_.textContent = n; if (r.S[i] === -1) break; }
+  await wait(650); cash_.classList.remove('boom'); void cash_.offsetWidth; cash_.classList.add('boom'); cash_.innerHTML = r.x > 1 ? `<span class="ok">${n} × ${r.x} = ${r.m}！</span>` : r.x < 1 ? `<span class="bad">${n} 减半 = ${r.m}</span>` : `${r.m}`;
+  const cut = r.over ? r.S.indexOf(-1) : G.p.length, used = G.p.slice(0, cut), back = G.p.slice(cut), wide = G.p.some(c => c.k === '黄瓜') ? '（放宽了 3 分）' : '';
+  G.say = {正好: '“就是这个味！！”', 超: `“太${T[t]}了！”`, 近: '“不错，再重一点点就好了。”', 远: '“有点淡，还差得远。”'}[r.f]; G.notes.push(`${T[t]}的：吃了 ${r.raw}，${{正好: '刚好压线', 超: `再加 ${r.over ? heavy(G.p[cut]) : 0} 就超了`, 近: '只差 1 或 2', 远: '还差 3 或更多'}[r.f]}${wide}，赚 ${r.m}`);
   D.m += r.m; G.pot += r.m; draw(r, 99); const last = G.i === 2; $('bot').hidden = true;
-  end('', [[last ? '送客' : `他还要${T[G.ask[G.i + 1]]}的`, () => { const back = r.over ? G.p.slice(r.S.indexOf(-1)) : []; D.h.push(...back); D.h = D.h.slice(0, handSize(D.H)); G.p = []; busy = false; if (last) return leave(); G.i++; fill(); G.say = `“再来点${T[G.ask[G.i]]}的！”`; cash.textContent = ''; $('end').hidden = true; $('bot').hidden = false; draw(); }, 1]]);
+  end('', [[last ? '送客' : `他还要${T[G.ask[G.i + 1]]}的`, () => { D.out.push(...used); D.h.push(...back); G.p = []; busy = false; if (last) { sortH(); return leave(); } G.i++; fill(used.some(c => c.k === '带路') ? 2 : 0); G.say = `“再来点${T[G.ask[G.i]]}的！”`; cash_.textContent = ''; $('end').hidden = true; $('bot').hidden = false; draw(); }, 1]]);
 };
 function leave() {
-  G.say = `“一共 ${G.pot} 金币，给你！”`; $('plate').replaceChildren(); $('cash').textContent = `+${G.pot}`; $('say').textContent = G.say; if (D.g === 4) { const win = D.m >= goal(); return end(`<p class="big">打烊了。今天赚了 ${D.m}，目标 ${goal()}。<span class="${win ? 'ok' : 'bad'}">${win ? '过关！' : '没过关。'}</span></p>`, [[win ? '下一天，目标更高' : '再来一天', () => { if (win) no++; newDay(); }, 1]]); }
-  end(`<p>他的底线是 <b>${G.L}</b>。挑一个帮厨：</p>`, shuffle(Object.keys(HELP).filter(h => !D.H.includes(h))).slice(0, 3).map(h => [`<b>${h}</b><br><span class="sm">${HELP[h]}</span>`, () => { D.H.push(h); D.g++; guest(); }]));
+  G.say = `“一共 ${G.pot} 金币，给你！”`; $('say').textContent = G.say; $('plate').replaceChildren(); $('cash').textContent = `+${G.pot}`; const big = D.g === 4, win = D.m >= goal(), h = big ? `<p class="big">打烊了。今天赚了 ${D.m}，目标 ${goal()}。<span class="${win ? 'ok' : 'bad'}">${win ? '过关！' : '没过关。'}</span></p>` : '';
+  end(h + `<p>他的底线是 <b>${G.L}</b>。</p><p><b>你下去挖了一趟，选一样带回来：</b></p>`, offers(deck, no).map(o => [o.up ? up(o) : `新牌 <span class="chip t${o.add.t}">${nm(o.add)}</span> 味道 ${heavy(o.add)}，钱 ${cash(o.add)}<br><span class="sm">${desc(o.add)}<br>换掉最弱的 ${nm(worst(deck, o.add.t))}</span>`, () => { const old = deck.slice(); take(deck, o); if (o.add) { const g = old.find(c => !deck.includes(c)); for (const A of [D.h, D.pile, D.out]) { const i = A.indexOf(g); if (i >= 0) A.splice(i, 1); } D.h.push(o.add); } if (!big) { D.g++; return guest(); } if (win) no++; newDay(); }]));
 }
-function end(h, L) { const e = $('end'); e.innerHTML = h; const d = document.createElement('div'); d.className = 'pick'; for (const [t, fn, m] of L) { const b = document.createElement('button'); b.innerHTML = t; if (m) { b.className = 'main'; b.style.textAlign = 'center'; } b.onclick = fn; d.append(b); } e.append(d); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
+function up(o) { const c = o.up, a = lvOf(c.n), b = lvOf(c.n + o.q), nx = NEED[b]; return `抓到 ${o.q} 只 <span class="chip t${c.t}">${nm(c)}</span>${b > a ? `　<b>${a} 级 → ${b} 级</b>` : ''}<br><span class="sm">${b > a ? `钱 ${cash(c)} → ${c.v + (b - 1) * STEP}，味道不变。` : '还没升级。'}${nx ? `攒到 ${nx} 只升 ${b + 1} 级，现在 ${c.n + o.q} 只` : '满级了'}</span>`; }
+function end(h, L) { const e = $('end'); e.innerHTML = h; const d = document.createElement('div'); d.className = 'pick'; for (const [t, fn, m] of L) { const b = document.createElement('button'); b.innerHTML = t; if (m) { b.className = 'main'; b.style.textAlign = 'center'; b.style.marginTop = 0; } b.onclick = fn; d.append(b); } e.append(d); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
+$('deckb').onclick = () => { const d = $('deck'); d.hidden = !d.hidden; if (d.hidden) return; d.innerHTML = `<p><b>你的卡组，${deck.length} 张</b></p><div class="g">${deck.slice().sort((a, b) => a.t - b.t || a.v - b.v).map(c => `<div><div class="c t${c.t}">${face(c)}</div><div class="cnt">${c.k ? '' : lvOf(c.n) === 5 ? '满级' : `${c.n} / ${NEED[lvOf(c.n)]} 只`}</div></div>`).join('')}</div>`; };
 $('begin').onclick = () => { if (D) $('rules').hidden = true; else newDay(); $('begin').textContent = '接着玩'; }; $('help').onclick = () => { $('rules').hidden = !$('rules').hidden; };
 }
 </script></body></html>

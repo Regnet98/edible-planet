@@ -1,0 +1,13 @@
+const fs=require('fs');fs.writeFileSync('/tmp/yc.js',fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1].split('// ---- 界面 ----')[0]);const W=require('/tmp/yc.js'),{rnd,shuffle,heavy,cash}=W;
+const subs=l=>{let o=[[]];for(const c of l)o=o.concat(o.map(x=>[...x,c]));return o.filter(x=>x.length)},sum=a=>a.reduce((x,c)=>x+heavy(c),0);
+const up=a=>a.slice().sort((x,y)=>x.v-y.v),key=c=>c.k==='开胃'?-99:c.k==='压轴'?99:c.k==='双份'?cash(c)-.5:cash(c),smart=a=>a.slice().sort((x,y)=>key(x)-key(y));
+const near=(h,x)=>subs(h).sort((a,b)=>Math.abs(sum(a)-x)-Math.abs(sum(b)-x)||b.length-a.length)[0];
+const P={瞎点:h=>shuffle(h.slice()).slice(0,rnd(1,h.length)),
+ 新手:(h,g,K,l)=>up(near(h,(g.lo+g.hi)/2+rnd(-2,2)+(l==='远'?1:l==='超'?-1:0))),
+ 胆小:(h,g)=>{const o=subs(h).filter(x=>sum(x)<=g.lo);return up(o.length?o.sort((a,b)=>sum(b)-sum(a)||b.length-a.length)[0]:[up(h)[0]])},
+ 懂规则:(h,g,K)=>{const mid=K[Math.floor((K.length-1)/2)];const o=subs(h).filter(x=>sum(x)<=mid+(x.some(c=>c.k==='黄瓜')?3:0)).map(smart);return o.length?o.sort((a,b)=>W.eat(b,mid).m-W.eat(a,mid).m)[0]:[up(h)[0]]},
+ 精算:(h,g,K)=>{let b=-1,c;for(const s of subs(h)){const p=smart(s);let e=0;for(const L of K)e+=W.eat(p,L).m;if(e>b)b=e,c=p}return c}};
+const DAYS=5,N=300;const run=(n)=>{const f=P[n];let deck=W.startDeck();const out=[];for(let d=0;d<DAYS;d++){let m=0,pile=shuffle(deck.slice()),dis=[],h=[];for(const u of shuffle(W.GUEST.slice()).slice(0,5)){const g=W.newGuest(u);let K=[];for(let x=g.lo;x<=g.hi;x++)K.push(x);let l='',ex=0;for(const t of shuffle([0,1,2])){while(h.length<10+ex){if(!pile.length){pile=shuffle(dis);dis=[];if(!pile.length)break}h.push(pile.pop())}ex=0;const mine=h.filter(c=>c.t===t);if(!mine.length)continue;const p=f(mine.slice(0,8),g,K,l),r=W.eat(p,g.L);const gone=r.over?p.slice(0,r.S.indexOf(-1)):p;h=h.filter(c=>!gone.includes(c));dis.push(...gone);if(gone.some(c=>c.k==='带路'))ex=2;if(!p.some(c=>c.k==='黄瓜')){K=W.learn(K,r,p);if(!K.length)K=[g.L]}l=r.f;m+=r.m}
+ const O=W.offers(deck,d),sm=n==='懂规则'||n==='精算';const o=sm?(O.find(o=>o.add&&(o.add.leg||['开胃','压轴','双份','清淡'].includes(o.add.k)))||O[0]):O[rnd(0,2)];const before=new Set(deck);W.take(deck,o);if(o.add){const gone=[...before].find(c=>!deck.includes(c));for(const A of[pile,dis,h]){const i=A.indexOf(gone);if(i>=0)A.splice(i,1)}pile.unshift(o.add)}}out.push(m)}return out};
+const R={};for(const n in P)R[n]=Array.from({length:N},()=>run(n));const med=(n,d,q=.5)=>R[n].map(x=>x[d]).sort((a,b)=>a-b)[N*q|0];
+for(let d=0;d<DAYS;d++){const c=[W.GOAL[d]];console.log('第',d+1,'天 中位',Object.keys(P).map(n=>n+med(n,d)).join(' '));for(const g of c)console.log('   目标',g,Object.keys(P).map(n=>n+Math.round(R[n].filter(x=>x[d]>=g).length/N*100)+'%').join(' '))}
