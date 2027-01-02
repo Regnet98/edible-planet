@@ -15,26 +15,26 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:1px soli
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <div class="row"><b id="day"></b><span class="big" id="money"></span><button id="help">玩法</button></div>
-<section class="box" id="rules"><p class="big">他喊什么，你就把那种全端光；手里一张不剩，账单翻三倍！</p>
-<p><b>一次端得越多越值钱：</b>1 道 10，2 道 40，3 道 90，4 道 160，5 道 250……</p><p>喊到你<b>没有</b>的：白等一次，多摸 2 张。</p>
-<p><b>请稍等</b>（2 次）：先不端，摸 1 张他要的，再摸 1 张随机的，憋个大的。</p><p><b>换口味</b>（1 次）：让他改喊你想要的。</p><p class="sm">他一共喊 6 次。后面两次要什么，你能提前看到。</p><button class="main" id="begin">开始</button></section>
+<section class="box" id="rules"><p class="big">他喊什么，你可以单出一道，也可以全端光；手里一张不剩，账单翻三倍！</p>
+<p><b>单出一道</b>：+10，稳住他，再补 2 张牌（一张同味道，一张随机），<b>慢慢憋大的</b>。</p><p><b>全端光</b>：不补牌，端得越多越值钱。2 道 40，3 道 90，4 道 160，5 道 250……</p>
+<p>喊到你<b>没有</b>的：白等一次，多摸 2 张。</p><p><b>换口味</b>（1 次）：让他改喊你想要的。</p><p class="sm">他一共喊 7 次。后面两次要什么，你能提前看到。</p><button class="main" id="begin">开始</button></section>
 <section id="game" hidden><div class="box"><div class="row"><b class="big" id="who"></b><span id="left"></span></div><p class="sm" id="habit"></p></div>
 <div class="say" id="say" aria-live="polite"></div><div id="cash"></div><div id="hand"></div>
-<div id="bot"><button class="main" id="serve" style="margin-top:10px"></button><div class="two"><button id="wait"></button><button id="swap"></button></div><div class="three" id="pick" hidden></div></div>
+<div id="bot"><button class="main" id="serve" style="margin-top:10px"></button><div class="two"><button id="one"></button><button id="swap"></button></div><div class="three" id="pick" hidden></div></div>
 <section class="box" id="end" hidden></section></section></main>
 <script>
-const $ = i => document.getElementById(i), T = ['咸', '甜', '酸'], H0 = 9, SHOUT = 6, GOAL = [4200, 5500, 6600, 7600], rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pk = a => a[rnd(0, a.length - 1)], wait = ms => new Promise(r => setTimeout(r, ms)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const $ = i => document.getElementById(i), T = ['咸', '甜', '酸'], H0 = 8, SHOUT = 7, GOAL = [3500, 4400, 5000, 5600], rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pk = a => a[rnd(0, a.length - 1)], wait = ms => new Promise(r => setTimeout(r, ms)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const NAME = [['香肠', '培根', '扭结', '饺子', '薯条', '烤鸭'], ['布丁', '蛋糕', '曲奇', '可乐', '甜甜圈', '冰淇淋'], ['酸黄瓜', '酸菜', '柠檬水', '菠萝', '橙汁', '番茄']];
 const GUEST = [{n: '小孩', s: 0, h: '想到什么喊什么'}, {n: '老奶奶', s: .2, h: '很好说话，偶尔刁难你'}, {n: '上班族', s: .3, h: '有时会挑你最少的喊'}, {n: '大胡子', s: .45, h: '常常挑你最少的喊'}, {n: '隔壁老板', s: .6, h: '专门挑你最少的喊！'}];
-let no = 0, D = null, G, busy = false; const goal = () => GOAL[no] || 7600 + (no - 3) * 600, card = t => ({t, n: pk(NAME[t]), f: 1}), count = t => G.h.filter(c => c.t === t).length;
+let no = 0, D = null, G, busy = false; const goal = () => GOAL[no] || 5600 + (no - 3) * 400, card = t => ({t, n: pk(NAME[t]), f: 1}), count = t => G.h.filter(c => c.t === t).length;
 const say = () => { if (Math.random() < G.u.s) { const n = [0, 1, 2].map(count), m = Math.min(...n); return pk([0, 1, 2].filter(t => n[t] === m)); } return rnd(0, 2); };
 function newDay() { D = {g: 0, m: 0, clr: 0, who: [...shuffle(GUEST.slice(0, 4)), GUEST[4]]}; $('rules').hidden = true; $('game').hidden = false; guest(); }
-function guest() { G = {u: D.who[D.g], h: Array.from({length: H0}, () => card(rnd(0, 2))), k: 0, bill: 0, w: 2, x: 1, q: []}; G.q = [say(), say(), say()]; $('cash').textContent = ''; $('end').hidden = true; draw(); scrollTo(0, 0); }
+function guest() { G = {u: D.who[D.g], h: Array.from({length: H0}, () => card(rnd(0, 2))), k: 0, bill: 0, x: 1, q: []}; G.q = [say(), say(), say()]; $('cash').textContent = ''; $('end').hidden = true; draw(); scrollTo(0, 0); }
 function draw(msg) {
   const t = G.q[G.k], n = count(t), all = G.h.length; $('day').textContent = `第 ${no + 1} 天`; $('money').textContent = `${D.m} / ${goal()}`; $('who').textContent = `${G.u.n}（${D.g + 1} / 5）`; $('left').innerHTML = `还喊 <b>${SHOUT - G.k}</b> 次　账单 <b>${G.bill}</b>`; $('habit').textContent = G.u.h;
   const last = G.k >= SHOUT; $('say').innerHTML = last ? '' : `<div class="now t${t}"><span>他现在喊</span>“${T[t]}的！”</div>` + [1, 2].map(i => G.k + i < SHOUT ? `<div class="then t${G.q[G.k + i]}"><span>${i === 1 ? '下一次' : '再下次'}</span>${T[G.q[G.k + i]]}</div>` : '<div class="then"><span>没有了</span>—</div>').join('');
   $('hand').innerHTML = `<p style="margin-top:4px">手里还剩 <b class="big">${all}</b> 张</p>` + [0, 1, 2].map(i => `<div class="pile t${i}${i === t && !last ? ' on' : ''}" data-t="${i}"><b>${T[i]} ${count(i)}</b>${G.h.filter(c => c.t === i).map(c => `<span class="c${c.f ? ' new' : ''}">${c.n}</span>`).join('')}</div>`).join(''); G.h.forEach(c => c.f = 0);
-  $('bot').hidden = last; $('pick').hidden = true; if (last) return; const win = n && n === all; $('serve').textContent = !n ? `没有${T[t]}的……摸 2 张` : win ? `全端光！清空！${n} 道，账单 ×3` : `全端光：${n} 道${T[t]}的，+${n * n * 10}`; $('serve').disabled = $('wait').disabled = $('swap').disabled = busy; $('wait').textContent = `请稍等（剩 ${G.w}）`; $('wait').disabled ||= !G.w || !n || G.k === SHOUT - 1; $('swap').textContent = `换口味（剩 ${G.x}）`; $('swap').disabled ||= !G.x;
+  $('bot').hidden = last; $('pick').hidden = true; if (last) return; const win = n && n === all; $('serve').textContent = !n ? `没有${T[t]}的……摸 2 张` : win ? `全端光！清空！${n} 道，账单 ×3` : `全端光：${n} 道${T[t]}的，+${n * n * 10}`; $('serve').disabled = $('one').disabled = $('swap').disabled = busy; $('one').textContent = '单出一道：+10，补 2 张'; $('one').disabled ||= n < 2; $('swap').textContent = `换口味（剩 ${G.x}）`; $('swap').disabled ||= !G.x;
 }
 const flash = h => { const c = $('cash'); c.innerHTML = h; c.classList.remove('boom'); void c.offsetWidth; c.classList.add('boom'); };
 async function step() { G.k++; while (G.q.length < Math.min(SHOUT, G.k + 3)) G.q.push(say()); busy = false; if (G.k >= SHOUT) return done(false); draw(); }
@@ -43,7 +43,7 @@ $('serve').onclick = async () => {
   const E = [...document.querySelectorAll(`.pile[data-t="${t}"] .c`)]; for (let i = 0; i < E.length; i++) { E[i].classList.add('go'); $('cash').textContent = `+${(i + 1) * (i + 1) * 10}`; await wait(Math.max(90, 230 - i * 22)); } await wait(200);
   G.h = G.h.filter(c => c.t !== t); G.bill += n * n * 10; if (!G.h.length) { G.k = SHOUT; draw(); flash(`清空！！${G.bill}`); await wait(700); flash(`<span class="ok">${G.bill} × 3 = ${G.bill * 3}！</span>`); G.bill *= 3; await wait(300); busy = false; return done(true); } flash(`<span class="ok">+${n * n * 10}</span>`); step();
 };
-$('wait').onclick = () => { const t = G.q[G.k]; G.w--; G.h.push(card(t), card(rnd(0, 2))); flash(`“行，我等等。”`); step(); };
+$('one').onclick = async () => { const t = G.q[G.k], i = G.h.findIndex(c => c.t === t); busy = true; draw(); document.querySelector(`.pile[data-t="${t}"] .c`).classList.add('go'); await wait(260); G.h.splice(i, 1); G.bill += 10; G.h.push(card(t), card(rnd(0, 2))); flash('<span class="ok">+10</span>　补 2 张'); step(); };
 $('swap').onclick = () => { const p = $('pick'); p.hidden = !p.hidden; p.replaceChildren(...[0, 1, 2].map(i => { const b = document.createElement('button'); b.className = 't' + i; b.textContent = `改喊${T[i]}的`; b.disabled = i === G.q[G.k]; b.onclick = () => { G.x = 0; G.q[G.k] = i; flash(`“好吧，来点${T[i]}的！”`); draw(); }; return b; })); };
 function done(win) { D.m += G.bill; if (win) D.clr++; draw(); const last = D.g === 4, ok = D.m >= goal(), e = $('end'); e.innerHTML = `<p class="big">${win ? '<span class="ok">一张不剩！</span>' : `他喊完了，你还剩 ${G.h.length} 张。`}收到 ${G.bill} 金币</p>` + (last ? `<p class="big">打烊了。清空了 ${D.clr} 桌，今天 ${D.m}，目标 ${goal()}。<span class="${ok ? 'ok' : 'bad'}">${ok ? '过关！' : '没过关。'}</span></p>` : ''); const b = document.createElement('button'); b.className = 'main'; b.textContent = !last ? '下一位客人' : ok ? `下一天，目标更高` : '再来一天'; b.onclick = () => { if (!last) { D.g++; return guest(); } if (ok) no++; newDay(); }; e.append(b); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
 $('begin').onclick = () => { if (D) $('rules').hidden = true; else newDay(); $('begin').textContent = '接着玩'; }; $('help').onclick = () => { $('rules').hidden = !$('rules').hidden; };
