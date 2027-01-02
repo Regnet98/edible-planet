@@ -11,48 +11,54 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:1px soli
 .say{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:8px;margin-top:8px}.say div{border-radius:10px;text-align:center;padding:8px 4px;border:2px solid #0002}.say .now{border:3px solid #222;font-size:30px;font-weight:800;line-height:1.15}.say .then{opacity:.75;font-size:22px;font-weight:700;align-self:end}.say span{display:block;font-size:14px;font-weight:400}
 .pile{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-height:58px;border-radius:10px;padding:6px 8px;margin-top:6px;border:2px solid transparent}.pile.on{border-color:#222}.pile>b{min-width:58px;font-size:18px}.c{border:2px solid #0004;border-radius:7px;padding:6px 7px;font-size:14px;font-weight:600;background:#fff9}.go{transition:transform .25s,opacity .25s;transform:translateY(-36px) scale(1.15);opacity:0}.new{animation:n .4s}@keyframes n{from{transform:scale(0)}}
 #cash{font-size:34px;font-weight:800;text-align:center;min-height:50px;font-variant-numeric:tabular-nums}.boom{animation:b .6s}@keyframes b{40%{transform:scale(1.45)}}
-.ok{color:#14591f}.bad{color:#a3211a}.sm{font-size:15px;color:#55504a}#left{white-space:nowrap;font-size:15px}#who{font-size:18px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ok{color:#14591f}.bad{color:#a3211a}.sm{font-size:15px;color:#55504a}#left{white-space:nowrap;font-size:15px}#who{font-size:18px}.pay{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:14px}.pay b{display:block;font-size:20px}.belly{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}.belly i{height:26px;border-radius:6px;border:2px dashed #999;background:#fff}.belly i.f{border:2px solid #222}.belly i.t0{background:#8fbfe8}.belly i.t1{background:#f093b0}.belly i.t2{background:#b5d35c}.belly i.x{background:#a3211a;border-color:#a3211a}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <div class="row"><b id="day"></b><span class="big" id="money"></span><button id="help">玩法</button></div>
-<section class="box" id="rules"><p class="big">他喊什么，你可以单出一道，也可以全端光；手里一张不剩，账单翻三倍！</p><p><b>每位客人脾气不一样</b>，名字下面那句一定要看。</p>
-<p><b>单出一道</b>：+10，稳住他，再补 2 张牌（一张同味道，一张随机），<b>慢慢憋大的</b>。</p><p><b>全端光</b>：不补牌，端得越多越值钱。2 道 40，3 道 90，4 道 160，5 道 250……</p>
-<p>喊到你<b>没有</b>的：白等一次，多摸 2 张。</p><p><b>换口味</b>（1 次）：让他改喊你想要的。</p><p class="sm">他一共喊 7 次。后面两次要什么，你能提前看到。</p><button class="main" id="begin">开始</button></section>
+<section class="box" id="rules"><p class="big">每位客人吃五道菜。他喊什么味道，你可以先出一道，也可以一把全出！</p>
+<p><b>一把出得越多，越值钱：</b></p><p class="pay"><span>1 道<b>10</b></span><span>2 道<b>40</b></span><span>3 道<b>100</b></span><span>4 道<b>250</b></span><span>5 道<b>600</b></span></p>
+<p><b>先出一道</b>：补回一张同味道的，憋个大的。但是他的五道少了一道。</p><p>喊到你<b>没有</b>的：他生气，少吃一道。</p><p><b>换口味</b>（每位 1 次）：让他改喊你想要的。</p><p><b>每位客人脾气不一样</b>，名字下面那句一定要看。</p><button class="main" id="begin">开始</button></section>
 <section id="game" hidden><div class="box"><div class="row"><b class="big" id="who"></b><span id="left" style="text-align:right"></span></div><p class="sm" id="habit"></p></div>
-<div class="say" id="say" aria-live="polite"></div><div id="cash"></div><div id="hand"></div>
+<div class="belly" id="belly"></div><div class="say" id="say" aria-live="polite"></div><div id="cash"></div><div id="hand"></div>
 <div id="bot"><button class="main" id="serve" style="margin-top:10px"></button><div class="two"><button id="one"></button><button id="swap"></button></div><div class="three" id="pick" hidden></div></div>
 <section class="box" id="end" hidden></section></section></main>
 <script>
-const $ = i => document.getElementById(i), T = ['咸', '甜', '酸'], H0 = 8, SHOUT = 7, GOAL = [5200, 6800, 7800, 8800], rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pk = a => a[rnd(0, a.length - 1)], wait = ms => new Promise(r => setTimeout(r, ms)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const $ = i => document.getElementById(i), T = ['咸', '甜', '酸'], HAND = 8, EAT = 5, PAY = [0, 10, 40, 100, 250, 600], GOAL = [3200, 3800, 4300, 4800], rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pk = a => a[rnd(0, a.length - 1)], wait = ms => new Promise(r => setTimeout(r, ms)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const NAME = [['香肠', '培根', '扭结', '饺子', '薯条', '烤鸭'], ['布丁', '蛋糕', '曲奇', '可乐', '甜甜圈', '冰淇淋'], ['酸黄瓜', '酸菜', '柠檬水', '菠萝', '橙汁', '番茄']];
+// ---- 客人 ----
 const GUEST = [
-  {n: '大胃王', h: '一次全端光，付双倍！', s: .2, pay: (m, o) => o.dump && o.n > 1 ? m * 2 : m},
-  {n: '小孩', h: '一次只吃一道，每道付 150。多端了吃不完，一分不付', s: .1, pay: (m, o) => o.n > 1 ? 0 : 150},
+  {n: '大胃王', h: '一把全出，付双倍！', s: .2, pay: (m, o) => o.n > 1 ? m * 2 : m},
+  {n: '小孩', h: '一次只吃一道，每道付 80。多端了吃不完，一分不付', s: .2, pay: (m, o) => o.n > 1 ? 0 : 80},
   {n: '老奶奶', h: '爱吃甜的，甜的付双倍', s: .2, pay: (m, o) => o.t === 1 ? m * 2 : m},
-  {n: '游客', h: '爱尝鲜：和上一道味道不一样，多付 50', s: .2, pay: (m, o) => o.prev !== undefined && o.prev !== o.t ? m + 50 : m},
-  {n: '赶火车的人', h: '只喊 5 次，但是清空翻五倍', s: .2, N: 5, mult: 5},
-  {n: '美食评论家', h: '不告诉你下一次要什么，但是全部付双倍', s: .2, hide: true, pay: m => m * 2},
-  {n: '隔壁老板', h: '专挑你最少的喊！喊到没有的，账单减半。清空翻五倍', s: .6, half: true, mult: 5}];
-const shouts = u => u.N || SHOUT, mult = u => u.mult || 3, earn = (u, o) => { const m = 10 * o.n * o.n; return u.pay ? u.pay(m, o) : m; };   // o: 几道 n、味道 t、是不是全端 dump、上一道 prev
-let no = 0, D = null, G, busy = false; const goal = () => GOAL[no] || 8800 + (no - 3) * 600, card = t => ({t, n: pk(NAME[t]), f: 1}), count = t => G.h.filter(c => c.t === t).length;
-const say = () => { if (Math.random() < G.u.s) { const n = [0, 1, 2].map(count), m = Math.min(...n); return pk([0, 1, 2].filter(t => n[t] === m)); } return rnd(0, 2); };
-function newDay() { D = {g: 0, m: 0, clr: 0, who: [...shuffle(GUEST.slice(0, 6)).slice(0, 4), GUEST[6]]}; $('rules').hidden = true; $('game').hidden = false; guest(); }
-function guest() { G = {u: D.who[D.g], h: Array.from({length: H0}, () => card(rnd(0, 2))), k: 0, bill: 0, x: 1, q: []}; G.q = [say(), say(), say()]; $('cash').textContent = ''; $('end').hidden = true; draw(); scrollTo(0, 0); }
-function draw(msg) {
-  const t = G.q[G.k], n = count(t), all = G.h.length; $('day').textContent = `第 ${no + 1} 天`; $('money').textContent = `${D.m} / ${goal()}`; $('who').textContent = `${G.u.n}（${D.g + 1} / 5）`; $('left').innerHTML = `还喊 <b>${shouts(G.u) - G.k}</b> 次<br>账单 <b>${G.bill}</b>`; $('habit').textContent = G.u.h;
-  const last = G.k >= shouts(G.u), M = mult(G.u), dump = n ? earn(G.u, {n, t, dump: true, prev: G.prev}) : 0, one = n ? earn(G.u, {n: 1, t, prev: G.prev}) : 0; $('habit').className = 'big'; $('say').innerHTML = last ? '' : `<div class="now t${t}"><span>他现在喊</span>“${T[t]}的！”</div>` + [1, 2].map(i => G.k + i >= shouts(G.u) ? '<div class="then"><span>没有了</span>—</div>' : G.u.hide ? `<div class="then"><span>${i === 1 ? '下一次' : '再下次'}</span>？</div>` : `<div class="then t${G.q[G.k + i]}"><span>${i === 1 ? '下一次' : '再下次'}</span>${T[G.q[G.k + i]]}</div>`).join('');
-  $('hand').innerHTML = `<p style="margin-top:4px">手里还剩 <b class="big">${all}</b> 张</p>` + [0, 1, 2].map(i => `<div class="pile t${i}${i === t && !last ? ' on' : ''}" data-t="${i}"><b>${T[i]} ${count(i)}</b>${G.h.filter(c => c.t === i).map(c => `<span class="c${c.f ? ' new' : ''}">${c.n}</span>`).join('')}</div>`).join(''); G.h.forEach(c => c.f = 0);
-  $('bot').hidden = last; $('pick').hidden = true; if (last) return; const win = n && n === all; $('serve').textContent = !n ? `没有${T[t]}的……摸 2 张` : win ? `全端光！清空！${n} 道，账单 ×${M}` : `全端光：${n} 道${T[t]}的，+${dump}`; $('serve').disabled = $('one').disabled = $('swap').disabled = busy; $('one').textContent = `单出一道：+${one}，补 2 张`; $('one').disabled ||= n < 2; $('swap').textContent = `换口味（剩 ${G.x}）`; $('swap').disabled ||= !G.x;
+  {n: '游客', h: '爱尝鲜：和上一次味道不一样，多付 60', s: .2, pay: (m, o) => o.prev !== undefined && o.prev !== o.t ? m + 60 : m},
+  {n: '赶火车的人', h: '只喊 3 次就走！但是付双倍', s: .2, N: 3, pay: m => m * 2},
+  {n: '美食评论家', h: '不告诉你下一次要什么，但是付双倍', s: .2, hide: true, pay: m => m * 2},
+  {n: '隔壁老板', h: '专挑你最少的喊！没有的话少吃两道。付三倍', s: .6, miss: 2, pay: m => m * 3}];
+const earn = (u, o) => u.pay ? u.pay(PAY[o.n], o) : PAY[o.n];   // 一把 n 道、味道 t、上一次 prev
+// ---- 客人完 ----
+let no = 0, D = null, G, busy = false; const goal = () => GOAL[no] || GOAL[3] + (no - 3) * 400, card = t => ({t, n: pk(NAME[t]), f: 1}), count = t => D.h.filter(c => c.t === t).length, over = () => G.left <= 0 || G.k >= (G.u.N || 99);
+const say = () => { if (Math.random() < G.u.s) { const n = [0, 1, 2].map(count), m = Math.min(...n); return pk([0, 1, 2].filter(t => n[t] === m)); } return rnd(0, 2); }, fill = () => { while (D.h.length < HAND) D.h.push(card(rnd(0, 2))); };
+function newDay() { D = {g: 0, m: 0, h: [], who: [...shuffle(GUEST.slice(0, 6)), GUEST[6]]}; $('rules').hidden = true; $('game').hidden = false; guest(); }
+function guest() { G = {u: D.who[D.g], k: 0, left: EAT, ate: [], bill: 0, x: 1, q: []}; fill(); G.q = [say(), say(), say()]; $('cash').textContent = ''; $('end').hidden = true; draw(); scrollTo(0, 0); }
+function draw() {
+  const t = G.q[G.k], n = Math.min(count(t), G.left), last = over(), N = G.u.N; $('day').textContent = `第 ${no + 1} 天`; $('money').textContent = `${D.m} / ${goal()}`; $('who').textContent = `${G.u.n}（${D.g + 1} / 7）`; $('left').innerHTML = `${N ? `还喊 <b>${N - G.k}</b> 次<br>` : ''}账单 <b>${G.bill}</b>`; $('habit').className = 'big'; $('habit').textContent = G.u.h;
+  $('belly').innerHTML = Array.from({length: EAT}, (_, i) => `<i class="${i < G.ate.length ? (G.ate[i] < 0 ? 'x' : 'f t' + G.ate[i]) : ''}"></i>`).join('');
+  $('say').innerHTML = last ? '' : `<div class="now t${t}"><span>他现在喊</span>“${T[t]}的！”</div>` + [1, 2].map(i => { const w = i === 1 ? '下一次' : '再下次'; return N && G.k + i >= N ? '<div class="then"><span>没有了</span>—</div>' : G.u.hide ? `<div class="then"><span>${w}</span>？</div>` : `<div class="then t${G.q[G.k + i]}"><span>${w}</span>${T[G.q[G.k + i]]}</div>`; }).join('');
+  $('hand').innerHTML = [0, 1, 2].map(i => `<div class="pile t${i}${i === t && !last ? ' on' : ''}" data-t="${i}"><b>${T[i]} ${count(i)}</b>${D.h.filter(c => c.t === i).map(c => `<span class="c${c.f ? ' new' : ''}">${c.n}</span>`).join('')}</div>`).join(''); D.h.forEach(c => c.f = 0);
+  $('bot').hidden = last; $('pick').hidden = true; if (last) return; const o = {t, prev: G.prev};
+  $('serve').textContent = !n ? `没有${T[t]}的……他少吃${G.u.miss === 2 ? '两' : '一'}道` : n === 1 ? `出一道${T[t]}的，+${earn(G.u, {...o, n: 1})}` : `一把全出：${n} 道${T[t]}的，+${earn(G.u, {...o, n})}`; $('serve').disabled = $('one').disabled = $('swap').disabled = busy;
+  $('one').textContent = n > 1 ? `先出一道，+${earn(G.u, {...o, n: 1})}` : '先出一道'; $('one').disabled ||= n < 2; $('swap').textContent = `换口味（剩 ${G.x}）`; $('swap').disabled ||= !G.x;
 }
 const flash = h => { const c = $('cash'); c.innerHTML = h; c.classList.remove('boom'); void c.offsetWidth; c.classList.add('boom'); };
-async function step() { G.k++; while (G.q.length < Math.min(shouts(G.u), G.k + 3)) G.q.push(say()); busy = false; if (G.k >= shouts(G.u)) return done(false); draw(); }
-$('serve').onclick = async () => {
-  const t = G.q[G.k], n = count(t); busy = true; draw(); if (!n) { G.h.push(card(rnd(0, 2)), card(rnd(0, 2))); if (G.u.half) G.bill = Math.floor(G.bill / 2); flash(`<span class="bad">没有！${G.u.half ? '账单减半，' : ''}多摸 2 张</span>`); return step(); }
-  const E = [...document.querySelectorAll(`.pile[data-t="${t}"] .c`)]; for (let i = 0; i < E.length; i++) { E[i].classList.add('go'); $('cash').textContent = `+${earn(G.u, {n: i + 1, t, dump: true, prev: G.prev})}`; await wait(Math.max(90, 230 - i * 22)); } await wait(200);
-  G.h = G.h.filter(c => c.t !== t); const m = earn(G.u, {n, t, dump: true, prev: G.prev}); G.bill += m; G.prev = t; if (!G.h.length) { G.k = shouts(G.u); draw(); flash(`清空！！${G.bill}`); await wait(700); flash(`<span class="ok">${G.bill} × ${mult(G.u)} = ${G.bill * mult(G.u)}！</span>`); G.bill *= mult(G.u); await wait(300); busy = false; return done(true); } flash(m ? `<span class="ok">+${m}</span>` : '<span class="bad">吃不完，不付钱！</span>'); step();
-};
-$('one').onclick = async () => { const t = G.q[G.k], i = G.h.findIndex(c => c.t === t); busy = true; draw(); document.querySelector(`.pile[data-t="${t}"] .c`).classList.add('go'); await wait(260); const m = earn(G.u, {n: 1, t, prev: G.prev}); G.h.splice(i, 1); G.bill += m; G.prev = t; G.h.push(card(t), card(rnd(0, 2))); flash(`<span class="ok">+${m}</span>　补 2 张`); step(); };
+async function out(n, one) {
+  const t = G.q[G.k], o = {t, prev: G.prev}; busy = true; draw(); const E = [...document.querySelectorAll(`.pile[data-t="${t}"] .c`)]; let m = 0;
+  for (let i = 0; i < n; i++) { E[i].classList.add('go'); G.ate.push(t); $('belly').children[G.ate.length - 1].className = 'f t' + t; m = earn(G.u, {...o, n: i + 1}); $('cash').textContent = `+${m}`; await wait(n === 1 ? 240 : 300 - i * 30); }
+  let k = n; D.h = D.h.filter(c => c.t !== t || k-- <= 0); G.left -= n; G.bill += m; G.prev = t; if (one) D.h.push({...card(t)}); fill(); flash(m ? `<span class="ok">${n === 5 ? '五道一口气！！' : n === 4 ? '四道！' : ''}+${m}</span>` : '<span class="bad">吃不完，不付钱！</span>'); if (n > 3) await wait(500); next();
+}
+function next() { G.k++; G.q.push(say()); busy = false; draw(); if (over()) done(); }
+$('serve').onclick = () => { const t = G.q[G.k], n = Math.min(count(t), G.left); if (n) return out(n, false); const k = Math.min(G.left, G.u.miss || 1); for (let i = 0; i < k; i++) G.ate.push(-1); G.left -= k; flash(`<span class="bad">“没有${T[t]}的？！”</span>`); next(); };
+$('one').onclick = () => out(1, true);
 $('swap').onclick = () => { const p = $('pick'); p.hidden = !p.hidden; p.replaceChildren(...[0, 1, 2].map(i => { const b = document.createElement('button'); b.className = 't' + i; b.textContent = `改喊${T[i]}的`; b.disabled = i === G.q[G.k]; b.onclick = () => { G.x = 0; G.q[G.k] = i; flash(`“好吧，来点${T[i]}的！”`); draw(); }; return b; })); };
-function done(win) { D.m += G.bill; if (win) D.clr++; draw(); const last = D.g === 4, ok = D.m >= goal(), e = $('end'); e.innerHTML = `<p class="big">${win ? '<span class="ok">一张不剩！</span>' : `他喊完了，你还剩 ${G.h.length} 张。`}收到 ${G.bill} 金币</p>` + (last ? `<p class="big">打烊了。清空了 ${D.clr} 桌，今天 ${D.m}，目标 ${goal()}。<span class="${ok ? 'ok' : 'bad'}">${ok ? '过关！' : '没过关。'}</span></p>` : ''); const b = document.createElement('button'); b.className = 'main'; b.textContent = !last ? '下一位客人' : ok ? `下一天，目标更高` : '再来一天'; b.onclick = () => { if (!last) { D.g++; return guest(); } if (ok) no++; newDay(); }; e.append(b); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
+function done() { D.m += G.bill; draw(); const last = D.g === 6, ok = D.m >= goal(), e = $('end'); e.innerHTML = `<p class="big">${G.left <= 0 ? '吃完了，结账！' : '火车来了，他走了！'}收到 <span class="ok">${G.bill}</span> 金币</p>` + (last ? `<p class="big">打烊了。今天 ${D.m}，目标 ${goal()}。<span class="${ok ? 'ok' : 'bad'}">${ok ? '过关！' : '没过关。'}</span></p>` : ''); const b = document.createElement('button'); b.className = 'main'; b.textContent = !last ? '下一位客人' : ok ? '下一天，目标更高' : '再来一天'; b.onclick = () => { if (!last) { D.g++; return guest(); } if (ok) no++; newDay(); }; e.append(b); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
 $('begin').onclick = () => { if (D) $('rules').hidden = true; else newDay(); $('begin').textContent = '接着玩'; }; $('help').onclick = () => { $('rules').hidden = !$('rules').hidden; };
 </script></body></html>
