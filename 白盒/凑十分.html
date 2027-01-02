@@ -2,71 +2,51 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>凑十分：白盒试验</title>
 <style>
 :root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:#f4f2ee;color:#222;font:16px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-main{max-width:500px;margin:0 auto;padding:10px 12px 32px}h1{font-size:19px;margin:0}h2{font-size:16px;margin:12px 0 5px}p{margin:4px 0}
-.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.box{background:#fff;border:1px solid #cfcac0;border-radius:8px;padding:9px 12px;margin-top:8px}
-button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid #777;border-radius:8px;background:#fff;padding:6px 12px}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #222;outline-offset:2px}
-.main{background:#222;color:#fff;border-color:#222;font-weight:700;width:100%}
-.co{border:2px solid #0002;border-radius:10px;padding:7px 8px;margin-top:7px}.co .top{display:flex;justify-content:space-between;gap:8px;font-size:14px}.line{display:flex;align-items:center;gap:6px;margin-top:5px}.line .c,.line .slot{width:52px;flex:none}.line .c{padding:4px 0}
-.want{min-width:52px;flex:none;text-align:center;background:#222;color:#fff;border-radius:8px;padding:5px 6px;line-height:1.15;font-size:14px}.want b{display:block;font-size:22px}
-.c{width:58px;min-height:54px;padding:4px 2px;text-align:center;border:2px solid #0004;border-radius:8px;line-height:1.15;font-size:14px;font-weight:600;background:#fff}.c b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.t0{background:#bcd8f2}.t1{background:#f8c6d6}.t2{background:#d3e89a}.slot{width:58px;min-height:54px;border:2px dashed #0006;border-radius:8px;display:grid;place-items:center;font-size:13px;color:#4a453f}
-.sum{flex:1;min-width:0;text-align:right;font-size:14px;line-height:1.25}.sum b{font-size:18px;display:block}.bad{color:#a3211a}.ok{color:#155a24}.sm{font-size:14px;color:#55504a}
-.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.hand .c{width:100%}.sel{outline:4px solid #222}.chip{display:inline-block;padding:0 8px;border-radius:5px;font-weight:700}
-.pick{display:grid;gap:8px;margin-top:8px}.two{grid-template-columns:1fr 1fr}.big{font-size:19px;font-weight:700}table{border-collapse:collapse;width:100%;font-size:15px}td{border-top:1px solid #ddd;padding:5px 4px;vertical-align:top}
+body{margin:0;background:#f4f2ee;color:#222;font:17px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:480px;margin:0 auto;padding:10px 12px 28px}p{margin:6px 0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.box{background:#fff;border:1px solid #cfcac0;border-radius:10px;padding:12px 14px;margin-top:8px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid #666;border-radius:8px;background:#fff;padding:6px 12px}button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:3px solid #222;outline-offset:2px}
+.main{background:#222;color:#fff;border-color:#222;font-weight:700;width:100%;min-height:50px;margin-top:10px}.big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.t0{background:#bcd8f2}.t1{background:#f8c6d6}.t2{background:#d3e89a}.chip{display:inline-block;padding:0 8px;border-radius:5px;font-weight:700}
+.dish{border-radius:12px;border:2px solid #0002;padding:9px 11px;margin-top:8px}.dish .need{white-space:nowrap;font-size:22px;font-weight:700}
+.bar{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:7px 0}.bar i{height:20px;border-radius:4px;background:#fff;border:1px solid #0005}.bar .his{background:#222}.bar .my{background:#e08a1e}.bar .over{background:#c62d22}
+.cards{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-height:46px}.small{min-height:44px;padding:2px 9px;font-weight:700;border-width:2px}.luck{border-style:dashed}.flip{margin-left:auto;font-weight:700}
+.hand{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:6px}.hand .c{padding:6px 0;font-size:14px;line-height:1.2;font-weight:600;border:2px solid #0004}.hand b{display:block;font-size:25px}.sel{outline:4px solid #222}
+.key{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}.ok{color:#14591f}.bad{color:#a3211a}.sm{font-size:15px;color:#55504a}
 </style></head><body><main>
-<div class="row"><h1>凑十分</h1><span class="big" id="gold"></span><button id="help">规则</button></div>
-<section class="box" id="rules"><p><b>客人说口味和几分，你出食材，加起来刚好 10 分。</b></p><p>比如他要“咸 5”，你就补 5 分咸的。只能用同一种味道补。</p>
-<table><tr><td><b>前菜</b></td><td>1 到 3 张。每张 2 分，刚好 10 再加 6 分。超过 10，没分</td></tr><tr><td><b>饮料</b></td><td>要 2 张。刚好 10 得 8 分，差 1 得 6 分，差 2 得 4 分，再远得 2 分</td></tr><tr><td><b>主菜</b></td><td>只能 1 张。刚好 10 得 14 分，少 1 得 4 分，其他没分</td></tr></table>
-<p><b>要猜：</b>饮料和主菜的数字盖着，但三个数字加起来你知道，可以算。</p><p><b>调料：</b>翻开饮料以后，可以加 1 分或减 1 分，只有一次。</p><button class="main" id="begin">开始</button></section>
-<section id="game" hidden><div class="box"><div class="row"><b id="who"></b><span class="big" id="score"></span></div><p id="clue"></p><p class="sm" id="habit"></p></div>
-<div id="courses"></div><section class="box" id="ask" hidden aria-live="polite"></section>
-<div id="hw"><h2 id="ht"></h2><div class="hand" id="hand"></div><div class="row" style="margin-top:9px"><button id="swap"></button><button id="back">全拿回来</button></div><button class="main" id="serve" style="margin-top:8px">端上去</button></div></section>
-</main><script>
-// ---- 规则 ----
-const T = ['咸', '甜', '酸'], CO = ['前菜', '饮料', '主菜'], CAP = [3, 2, 1], HAND = 10;
-const FOOD = [['花生', '扭结', '饺子', '薯条', '香肠', '培根', '披萨', '烤鸭', '猪肘'], ['软糖', '曲奇', '布丁', '可乐', '甜甜圈', '冰淇淋', '蛋糕', '巧克力', '大西瓜'], ['蓝莓', '番茄', '酸黄瓜', '橙汁', '柠檬水', '菠萝', '酸菜', '酸菜鱼', '酸汤锅']].flatMap((l, t) => l.map((n, i) => ({n, t, v: i + 1})));
-const GUEST = [{n: '上班族', goal: 16, h: '没有特别要求'}, {n: '老奶奶', goal: 18, h: '甜的那道刚好 10，多给 3 分'}, {n: '学生', goal: 20, h: '胃口大：前菜每张算 3 分'}, {n: '大胡子', goal: 20, loose: true, h: '口味重：咸的那道，多 1 分也算刚好'}, {n: '隔壁老板', goal: 22, loose: true, h: '大对手！没有优惠'}];
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const LO = [4, 3, 1], HI = [6, 6, 4], ok3 = v => v.every((x, i) => x >= LO[i] && x <= HI[i]);
-function order(gu) { let v, s; const sum = gu.loose ? rnd(11, 13) : 12; do { v = LO.map((l, i) => rnd(l, HI[i])); s = v[0] + v[1] + v[2]; } while (s !== sum); return {t: shuffle([0, 1, 2]), v}; }
-function may(gu, a, d) { const o = []; for (const s of gu.loose ? [11, 12, 13] : [12]) for (let x = 3; x < 7; x++) { const m = s - a - x; if (m >= 1 && m <= 4 && (d === undefined || d === x)) o.push([x, m]); } return o; }   // 还可能是哪些
-function rate(i, t, want, cards, add, gu) {  // 第 i 道得几分
-  if (!cards.length) return {s: 0, sum: want, w: '没有菜'}; const sum = want + cards.reduce((a, c) => a + c.v, 0) + add, hit = sum === 10 || gu.n === '大胡子' && t === 0 && sum === 11, d = Math.abs(sum - 10); let s, w;
-  if (i === 0) { const k = cards.length * (gu.n === '学生' ? 3 : 2); s = hit ? k + 6 : sum > 10 ? 0 : k; w = hit ? `刚好！${cards.length} 张` : sum > 10 ? '太多了' : '不够味'; }
-  else if (i === 1) { if (cards.length < 2) return {s: 0, sum, w: '要两张'}; s = hit ? 8 : d === 1 ? 6 : d === 2 ? 4 : 2; w = hit ? '刚好！' : sum > 10 ? '多了 ' + d : '少了 ' + d; }
-  else { s = hit ? 14 : sum === 9 ? 4 : 0; w = hit ? '刚好！' : sum > 10 ? '多了 ' + d : '少了 ' + d; }
-  if (hit && gu.n === '老奶奶' && t === 1) { s += 3; w += '甜的 +3'; } return {s, sum, w, hit};
+<div class="row"><b id="day"></b><span class="big" id="money"></span><button id="help">怎么玩</button></div>
+<section class="box" id="rules"><p class="big">他要的味道还差几分，你用牌补到 10。</p>
+<div class="key"><b class="ok">刚好 10</b><span>拿全部的钱</span><b>8 或 9</b><span>差一点，拿一半</span><b class="bad">超过 10</b><span>太重了，没有钱</span></div>
+<p>手里的牌不够？点<b>“碰运气”</b>，翻一张 1 到 6 的牌，直接下锅，不能反悔。</p><p>三道都刚好，这桌的钱<b>翻倍</b>。</p><button class="main" id="begin">开始</button></section>
+<section id="game" hidden><p class="big" id="who" style="margin-top:12px"></p><div id="dishes"></div>
+<div id="bot"><p class="sm" id="tip" style="margin-top:12px"></p><div class="hand" id="hand"></div><button class="main" id="serve">端上去</button></div>
+<section class="box" id="end" hidden aria-live="polite"></section></section></main>
+<script>
+const $ = i => document.getElementById(i), T = ['咸', '甜', '酸'], MAXV = 6, HAND = 6, TABLES = 5;
+const NAME = [['花生', '扭结', '饺子', '薯条', '香肠', '培根'], ['软糖', '曲奇', '布丁', '可乐', '甜甜圈', '蛋糕'], ['蓝莓', '番茄', '酸黄瓜', '橙汁', '柠檬水', '菠萝']];
+const COURSE = [{n: '前菜', p: 10, a: 6, b: 8}, {n: '饮料', p: 20, a: 4, b: 6}, {n: '主菜', p: 30, a: 1, b: 4}], GOAL = [80, 120, 150, 180, 210], GUEST = ['上班族', '老奶奶', '学生', '大胡子', '游客', '渔夫', '小孩', '隔壁老板'];
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let D = null, no = 0, sel = null, dishes = [], served = false;
+const goal = () => GOAL[Math.min(no, GOAL.length - 1)] + Math.max(0, no - GOAL.length + 1) * 20, total = d => d.v + d.c.reduce((a, c) => a + c.v, 0), worth = d => total(d) === 10 ? d.p : total(d) === 8 || total(d) === 9 ? d.p / 2 : 0;
+const take = () => { if (!D.pile.length) D.pile = shuffle(Array.from({length: 36}, (_, i) => ({t: i % 3, v: 1 + Math.floor(i / 3) % MAXV}))); return D.pile.pop(); };
+const fits = c => dishes.filter(d => d.t === c.t && total(d) + c.v <= 10);
+function newDay() { D = {pile: [], hand: [], g: 0, m: 0, who: shuffle(GUEST.slice()).slice(0, TABLES)}; $('rules').hidden = true; $('game').hidden = false; table(); }
+function table() { while (D.hand.length < HAND) D.hand.push(take()); sortHand(); dishes = COURSE.map(c => ({...c, t: rnd(0, 2), v: rnd(c.a, c.b), c: [], luck: false})); served = false; sel = null; $('end').hidden = true; draw(); scrollTo(0, 0); }
+const sortHand = () => D.hand.sort((a, b) => a.t - b.t || a.v - b.v);
+function put(c, d) { D.hand.splice(D.hand.indexOf(c), 1); d.c.push(c); sel = null; draw(); }
+function draw() {
+  $('day').textContent = `第 ${no + 1} 天`; $('money').textContent = `${D.m} / ${goal()} 金币`; $('who').textContent = `${D.who[D.g]}（第 ${D.g + 1} 位，一共 ${TABLES} 位）`;
+  $('dishes').replaceChildren(...dishes.map(d => { const e = document.createElement('div'), s = total(d), left = 10 - s; e.className = 'dish t' + d.t;
+    const say = served ? (s === 10 ? '<span class="ok">正好！</span>' : left > 0 && left < 3 ? '差一点' : left < 0 ? '<span class="bad">太重了！</span>' : '<span class="bad">太淡了</span>') + ` +${worth(d)}` : left > 0 ? `还差 ${left}` : left === 0 ? '<span class="ok">刚好 10！</span>' : `<span class="bad">超了 ${-left}</span>`;
+    e.innerHTML = `<div class="row"><span><b>${d.n}</b>，要${T[d.t]}的　<b>${d.p} 金币</b></span><span class="need">${say}</span></div><div class="bar" aria-hidden="true">${Array.from({length: 10}, (_, i) => `<i class="${s > 10 ? 'over' : i < d.v ? 'his' : i < s ? 'my' : ''}"></i>`).join('')}</div>`;
+    const w = document.createElement('div'); w.className = 'cards'; w.innerHTML = `<span>已有 <b>${d.v}</b></span>`;
+    d.c.forEach((c, i) => { const b = document.createElement('button'); b.className = 'small' + (c.luck ? ' luck' : ''); b.textContent = `${NAME[c.t][c.v - 1]} ${c.v}`; b.disabled = served; if (c.luck || d.luck) b.setAttribute('aria-label', b.textContent + '，已经下锅'); b.onclick = () => { if (d.luck) return; d.c.splice(i, 1); D.hand.push(c); sortHand(); draw(); }; w.append(b); });
+    if (!served) { const b = document.createElement('button'); b.className = 'flip'; if (sel && fits(sel).includes(d)) { b.textContent = '放这里'; b.style.background = '#222'; b.style.color = '#fff'; b.onclick = () => put(sel, d); } else { b.textContent = '碰运气'; b.disabled = s >= 10; b.onclick = () => { d.luck = true; d.c.push({t: d.t, v: rnd(1, MAXV), luck: true}); sel = null; draw(); }; } w.append(b); }
+    e.append(w); return e; }));
+  $('bot').hidden = served; $('tip').textContent = sel ? '有两道菜都要这个味道，选一道放' : '你的牌：点一张，放到同样颜色的菜里';
+  $('hand').replaceChildren(...D.hand.map(c => { const b = document.createElement('button'), f = fits(c); b.className = 'c t' + c.t + (c === sel ? ' sel' : ''); b.innerHTML = `${NAME[c.t][c.v - 1]}<b>${c.v}</b>${T[c.t]}`; b.disabled = !f.length; b.onclick = () => { if (f.length === 1) put(c, f[0]); else { sel = sel === c ? null : c; draw(); } }; return b; }));
 }
-if (typeof module !== 'undefined') module.exports = {FOOD, GUEST, HAND, order, may, rate, shuffle};
-// ---- 界面 ----
-if (typeof document !== 'undefined') {
-const $ = i => document.getElementById(i), chip = t => `<span class="chip t${t}">${T[t]}</span>`; let best = 0, D, G, dayNo = 0; try { best = +localStorage.getItem('ten1') || 0; } catch {}
-const card = (f, fn) => { const b = document.createElement('button'); b.className = 'c t' + f.t; b.innerHTML = `${f.n}<b>${f.v}</b>`; b.setAttribute('aria-label', `${f.n}，${T[f.t]} ${f.v}`); b.onclick = fn; return b; };
-function newDay() { dayNo++; const a = GUEST.slice(0, 4); D = {guests: [...(dayNo > 1 ? shuffle(a) : a), GUEST[4]], no: 0, gold: 0, won: 0, pile: shuffle(FOOD.slice()), out: [], hand: []}; $('rules').hidden = true; $('game').hidden = false; table(); }
-function draw() { while (D.hand.length < HAND) { if (!D.pile.length) { D.pile = shuffle(D.out); D.out = []; } if (!D.pile.length) break; D.hand.push(D.pile.pop()); } D.hand.sort((a, b) => a.t - b.t || a.v - b.v); }
-function table() { const gu = D.guests[D.no]; draw(); G = {gu, o: order(gu), P: [[], [], []], step: 0, add: [0, 0, 0], swap: true, mode: false, sel: new Set()}; $('ask').hidden = true; show(); scrollTo(0, 0); }
-const open = i => i === 0 || i < G.step;
-function show() {
-  const {gu, o, P} = G, lay = G.step === 0, rs = [0, 1, 2].map(i => rate(i, o.t[i], o.v[i], P[i], G.add[i], gu)), got = rs.reduce((a, r, i) => a + (i < G.step ? r.s : 0), 0); $('gold').textContent = D.gold + ' 金币'; $('who').textContent = `第 ${D.no + 1} 位：${gu.n}`; $('score').textContent = `${got} / ${gu.goal} 分`; $('habit').textContent = gu.h;
-  const M = may(gu, o.v[0], G.step >= 2 ? o.v[1] : undefined); $('clue').innerHTML = G.step >= 3 ? `他的三个数字是 ${o.v.join('、')}。` : gu.loose ? `三个数字加起来是 <b>11 到 13</b>。` : `三个数字加起来是 <b>12</b>。` + (G.step < 2 ? `前菜是 ${o.v[0]}，所以饮料和主菜一共 <b>${12 - o.v[0]}</b>。` : '');
-  const box = $('courses'); box.replaceChildren(); CO.forEach((c, i) => {
-    const t = o.t[i], e = document.createElement('div'); e.className = 'co t' + t; const sum = P[i].reduce((a, f) => a + f.v, 0) + G.add[i], r = rs[i], set = [...new Set(M.map(m => m[i - 1]))].sort();
-    e.innerHTML = `<div class="top"><b>${c}</b><span>${['1 到 3 张，每张 2 分，刚好再加 6', '2 张，刚好 8 分，差一点也有分', '1 张，刚好 14 分'][i]}</span></div>`; if (i === 0 && gu.n === '学生') e.querySelector('span').textContent = '1 到 3 张，每张 3 分，刚好再加 6';
-    const l = document.createElement('div'); l.className = 'line'; l.innerHTML = `<div class="want">他要${T[t]}<b>${open(i) ? o.v[i] : '？'}</b></div><b>+</b>`; P[i].forEach((f, k) => l.append(Object.assign(card(f, () => { if (!lay) return; D.hand.push(f); P[i].splice(k, 1); D.hand.sort((a, b) => a.t - b.t || a.v - b.v); show(); })))); if (lay) for (let k = P[i].length; k < CAP[i]; k++) l.insertAdjacentHTML('beforeend', `<div class="slot">${T[t]}</div>`);
-    if (G.add[i]) l.insertAdjacentHTML('beforeend', `<b>调料 ${G.add[i] > 0 ? '+1' : '−1'}</b>`);
-    const q = document.createElement('div'); q.className = 'sum'; if (i < G.step) { q.className += r.s ? ' ok' : ' bad'; q.innerHTML = `<b>得 ${r.s} 分</b>${P[i].length ? '共 ' + r.sum + '，' : ''}${r.w}`; } else if (i === 0) q.innerHTML = P[i].length ? `<b>共 ${r.sum}</b>${r.sum > 10 ? '太多了' : r.sum === 10 ? '刚好！' : '还差 ' + (10 - r.sum)}` : `<b>还差 ${10 - o.v[0]}</b>`; else q.innerHTML = `<b>你出了 ${sum}</b>他可能是 ${set.join('、')}<br>要补 ${set.map(x => 10 - x).sort((a, b) => a - b).join('、')}`; l.append(q); e.append(l); box.append(e); });
-  $('hw').hidden = !lay; if (!lay) return; $('ht').textContent = G.mode ? '点要换掉的牌，再点“确定换”' : '你的手牌：点一张，放到同味道的那道菜';
-  $('hand').replaceChildren(...D.hand.map((f, k) => { const i = o.t.indexOf(f.t), b = card(f, () => { if (G.mode) { G.sel.has(f) ? G.sel.delete(f) : G.sel.add(f); return show(); } P[i].push(D.hand.splice(k, 1)[0]); show(); }); if (G.sel.has(f)) b.classList.add('sel'); b.disabled = !G.mode && P[i].length >= CAP[i]; return b; }));
-  $('swap').textContent = G.mode ? `确定换 ${G.sel.size} 张` : G.swap ? '换牌（1 次）' : '换过牌了'; $('swap').disabled = !G.swap; $('back').textContent = G.mode ? '不换了' : '全拿回来'; $('back').disabled = !G.mode && !P.flat().length; $('serve').disabled = G.mode || !P.flat().length;
-}
-$('swap').onclick = () => { if (!G.mode) { G.mode = true; return show(); } if (G.sel.size) { const n = [...G.sel]; D.hand = D.hand.filter(f => !G.sel.has(f)); const room = HAND - G.P.flat().length; while (D.hand.length < room) { if (!D.pile.length) { D.pile = shuffle(D.out); D.out = []; } if (!D.pile.length) break; D.hand.push(D.pile.pop()); } D.out.push(...n); D.hand.sort((a, b) => a.t - b.t || a.v - b.v); G.swap = false; } G.mode = false; G.sel.clear(); show(); };
-$('back').onclick = () => { if (G.mode) { G.mode = false; G.sel.clear(); } else { D.hand.push(...G.P.flat()); G.P = [[], [], []]; D.hand.sort((a, b) => a.t - b.t || a.v - b.v); } show(); };
-function ask(h, L, two) { const a = $('ask'); a.innerHTML = h; const d = document.createElement('div'); d.className = 'pick' + (two ? ' two' : ''); for (const [t, fn, m, off] of L) { const b = document.createElement('button'); b.innerHTML = t; if (m) { b.className = 'main'; b.style.gridColumn = '1/-1'; } b.disabled = !!off; b.onclick = fn; d.append(b); } a.append(d); a.hidden = false; a.scrollIntoView({block: 'nearest'}); }
-$('serve').onclick = () => { G.step = 1; show(); ask('<p>前菜吃完了。</p>', [['翻开饮料', season, 1]]); };
-function season() { G.step = 2; show(); const M = may(G.gu, G.o.v[0], G.o.v[1]).map(m => m[1]), put = (i, d) => () => { G.add[i] = d; last(); }, no = i => !G.P[i].length; ask(`<p>饮料是 <b>${G.o.v[1]}</b>。那主菜${M.length > 1 ? '可能是' : '一定是'} <b>${M.join('、')}</b>${G.P[2].length ? `，你出了 ${G.P[2][0].v}` : ''}。</p><p>要不要撒一次调料？</p>`, [['主菜 +1', put(2, 1), 0, no(2)], ['主菜 −1', put(2, -1), 0, no(2)], ['饮料 +1', put(1, 1), 0, no(1)], ['饮料 −1', put(1, -1), 0, no(1)], ['不用，翻开主菜', last, 1]], true); }
-function last() { G.step = 3; show(); const s = [0, 1, 2].reduce((a, i) => a + rate(i, G.o.t[i], G.o.v[i], G.P[i], G.add[i], G.gu).s, 0), win = s >= G.gu.goal; if (win) { D.won++; D.gold += s; } D.out.push(...G.P.flat()); $('gold').textContent = D.gold + ' 金币'; ask(`<p>主菜是 <b>${G.o.v[2]}</b>。一共 <b>${s}</b> 分，他要 ${G.gu.goal} 分。</p><p><b class="${win ? 'ok' : 'bad'}">${win ? `${G.gu.n}很满意！赚 ${s} 金币` : `${G.gu.n}不满意，没付钱。`}</b></p>`, [[D.no < 4 ? '下一位客人' : '打烊', next, 1]]); }
-function next() { if (++D.no < 5) return table(); const nb = D.gold > best; if (nb) { best = D.gold; try { localStorage.setItem('ten1', best); } catch {} } $('courses').replaceChildren(); $('hw').hidden = true; $('who').textContent = '打烊了'; $('score').textContent = ''; $('clue').textContent = ''; $('habit').textContent = ''; ask(`<p>${D.won} / 5 位客人满意，今天赚了 <b>${D.gold}</b> 金币。</p><p>${nb ? '<b class="ok">新纪录！</b>' : `最好的一天是 ${best} 金币。`}</p>`, [['再开一天', newDay, 1]]); scrollTo(0, 0); }
+$('serve').onclick = () => { served = true; let m = dishes.reduce((a, d) => a + worth(d), 0); const all = dishes.every(d => total(d) === 10); if (all) m *= 2; D.m += m; draw(); finish(`<p class="big">${all ? '<span class="ok">三道全部刚好，翻倍！</span>' : ''}这桌赚了 ${m} 金币</p>`, D.g < TABLES - 1 ? '下一位客人' : '打烊', () => { if (++D.g < TABLES) return table(); const win = D.m >= goal(); $('dishes').replaceChildren(); $('who').textContent = '打烊了'; finish(`<p class="big">今天赚了 ${D.m}，目标 ${goal()}。<span class="${win ? 'ok' : 'bad'}">${win ? '过关！' : '没过关。'}</span></p>`, win ? `开始第 ${no + 2} 天，目标更高` : '再试一次', () => { if (win) no++; newDay(); }); scrollTo(0, 0); }); };
+function finish(h, t, fn) { const e = $('end'); e.innerHTML = h; const b = document.createElement('button'); b.className = 'main'; b.textContent = t; b.onclick = fn; e.append(b); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
 $('begin').onclick = () => { if (D) $('rules').hidden = true; else newDay(); $('begin').textContent = '接着玩'; }; $('help').onclick = () => { $('rules').hidden = !$('rules').hidden; };
-}
 </script></body></html>
