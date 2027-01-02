@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>他的底线：白盒试验</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f4f2ee;color:#222;font:17px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:480px;margin:0 auto;padding:10px 12px 28px}p{margin:6px 0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.box{background:#fff;border:1px solid #cfcac0;border-radius:10px;padding:12px 14px;margin-top:8px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid #666;border-radius:8px;background:#fff;padding:6px 12px}button:disabled{cursor:default}button:focus-visible{outline:3px solid #222;outline-offset:2px}
+.main{background:#222;color:#fff;border-color:#222;font-weight:700;width:100%;min-height:50px;margin-top:10px}.big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.t0{background:#bcd8f2}.t1{background:#f8c6d6}.t2{background:#d3e89a}.chip{display:inline-block;padding:0 9px;border-radius:5px;font-weight:700}
+.hist{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.hist div{border-radius:8px;padding:7px 4px;text-align:center;line-height:1.25;min-height:88px;border:2px solid #0002;font-size:15px}.hist b{display:block;font-size:24px}.hist .now{border:3px solid #222}.hist .wait{opacity:.5}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.col{display:grid;gap:6px}.col.off{opacity:.4}.col p{text-align:center;margin:0;font-weight:700}
+.c{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:4px 10px;border:2px solid #0004;font-size:15px;font-weight:600}.c b{font-size:25px;font-variant-numeric:tabular-nums}.col.on .c{border-color:#222}
+.key{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}.ok{color:#14591f}.bad{color:#a3211a}.sm{font-size:15px;color:#55504a}
+</style></head><body><main>
+<div class="row"><b id="day"></b><span class="big" id="money"></span><button id="help">怎么玩</button></div>
+<section class="box" id="rules"><p class="big">端得味道越重，钱越多；但是超过他的底线，他就翻脸，这桌一分不给。</p>
+<p>底线是 3 到 9 的一个数字，只有他自己知道。三道菜都是同一条底线，所以<b>看他的反应，猜下一道</b>。</p>
+<div class="key"><b>“有点淡”</b><span>离底线还差 3 或更多</span><b>“还不错”</b><span>只差 1 或 2</span><b class="ok">“就是这个！”</b><span>正好是底线，这道双倍</span></div>
+<p>觉得危险，随时可以<b>结账</b>，把钱收下。</p><button class="main" id="begin">开始</button></section>
+<section id="game" hidden><div class="box"><div class="row"><b class="big" id="who"></b><span class="big" id="pot"></span></div><p id="taste"></p><p class="big" id="say" aria-live="polite"></p></div>
+<div class="hist" id="hist"></div><section class="box" id="end" hidden></section>
+<div id="bot"><div class="cols" id="cols"></div><button class="main" id="pay"></button><p class="sm">数字是味道有多重。每 1 分值 10 金币。没用的牌会留到下一位客人。</p></div></section></main>
+<script>
+const $ = i => document.getElementById(i), T = ['咸', '甜', '酸'], rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const NAME = [['豆腐', '玉米', '饺子', '薯条', '香肠', '培根', '火腿', '咸鱼', '老酱菜'], ['苹果', '香蕉', '饼干', '布丁', '甜甜圈', '蛋糕', '巧克力', '太妃糖', '蜂蜜'], ['番茄', '草莓', '橙汁', '酸奶', '菠萝', '酸黄瓜', '酸菜', '柠檬', '老陈醋']];
+const GUEST = [{n: '小孩', w: [3, 5], d: '口味很轻'}, {n: '老奶奶', w: [3, 6], d: '口味偏轻'}, {n: '上班族', w: [4, 7], d: '口味一般'}, {n: '学生', w: [5, 8], d: '口味偏重'}, {n: '大胡子', w: [6, 9], d: '口味很重'}, {n: '隔壁老板', w: [3, 9], d: '猜不透他'}];
+let no = 0, D = null, G; const goal = () => 350 + no * 50, TABLES = 5;
+function newDay() { D = {h: [0, 1, 2].map(t => [0, 1, 2].map(() => rnd(1, 9)).sort((a, b) => a - b)), g: 0, m: 0, who: shuffle(GUEST.slice()).slice(0, TABLES)}; $('rules').hidden = true; $('game').hidden = false; table(); }
+function table() { const u = D.who[D.g]; G = {u, L: rnd(...u.w), ask: shuffle([0, 1, 2]), i: 0, pot: 0, log: [], over: false}; $('end').hidden = true; G.say = `“先来点${T[G.ask[0]]}的。”`; draw(); scrollTo(0, 0); }
+function serve(k) {
+  const t = G.ask[G.i], v = D.h[t][k]; D.h[t].splice(k, 1); D.h[t].push(rnd(1, 9)); D.h[t].sort((a, b) => a - b); const f = v > G.L ? '太重了！' : v === G.L ? '就是这个！' : G.L - v <= 2 ? '还不错' : '有点淡'; G.log.push({t, v, f}); G.i++;
+  if (v > G.L) { G.over = true; G.pot = 0; G.say = `“太${T[t]}了！！我不付钱！”`; return close(); } G.pot += v * 10 * (v === G.L ? 2 : 1);
+  if (G.i === 3) { G.over = true; G.say = `“${f}吃饱了，结账。”`.replace('还不错吃', '还不错，吃').replace('有点淡吃', '有点淡，吃'); return close(); } G.say = `“${f}${f.endsWith('！') ? '' : '。'}再来点${T[G.ask[G.i]]}的。”`; draw();
+}
+function close() { G.over = true; D.m += G.pot; draw(); finish(`<p class="big"><span class="${G.pot ? 'ok' : 'bad'}">${G.pot ? `收下 ${G.pot} 金币` : '这桌白做了'}</span></p><p>他的底线是 <b>${G.L}</b>。</p>`, D.g < TABLES - 1 ? '下一位客人' : '打烊', () => { if (++D.g < TABLES) return table(); const win = D.m >= goal(); $('who').textContent = '打烊了'; $('pot').textContent = ''; $('taste').textContent = ''; $('say').textContent = ''; $('hist').replaceChildren(); finish(`<p class="big">今天赚了 ${D.m}，目标 ${goal()}。<span class="${win ? 'ok' : 'bad'}">${win ? '过关！' : '没过关。'}</span></p>`, win ? `第 ${no + 2} 天，目标 ${goal() + 50}` : '再试一次', () => { if (win) no++; newDay(); }); }); }
+function draw() {
+  $('day').textContent = `第 ${no + 1} 天`; $('money').textContent = `${D.m} / ${goal()} 金币`; $('who').textContent = `${G.u.n}（${D.g + 1} / ${TABLES}）`; $('pot').textContent = G.over ? '' : `这桌 ${G.pot}`; $('taste').innerHTML = `${G.u.d}，底线在 <b>${G.u.w[0]} 到 ${G.u.w[1]}</b> 之间`; $('say').textContent = G.say;
+  $('hist').innerHTML = G.ask.map((t, i) => { const l = G.log[i]; return l ? `<div class="t${t}">${NAME[t][l.v - 1]}<b>${l.v}</b><span class="${l.f === '太重了！' ? 'bad' : l.f === '就是这个！' ? 'ok' : ''}">${l.f}</span></div>` : `<div class="t${t} ${i === G.i && !G.over ? 'now' : 'wait'}">第 ${i + 1} 道<b>${T[t]}</b>${i === G.i && !G.over ? '现在要' : ''}</div>`; }).join('');
+  $('bot').hidden = G.over; $('cols').replaceChildren(...[0, 1, 2].map(t => { const on = t === G.ask[G.i], e = document.createElement('div'); e.className = 'col ' + (on ? 'on' : 'off'); e.innerHTML = `<p>${T[t]}</p>`; D.h[t].forEach((v, k) => { const b = document.createElement('button'); b.className = 'c t' + t; b.innerHTML = `${NAME[t][v - 1]}<b>${v}</b>`; b.disabled = !on; b.onclick = () => serve(k); e.append(b); }); return e; }));
+  $('pay').textContent = G.i ? `结账，收下 ${G.pot} 金币` : '先端一道，才能结账'; $('pay').disabled = !G.i; $('pay').style.opacity = G.i ? 1 : .35;
+}
+$('pay').onclick = () => { G.say = '“好，结账。”'; close(); };
+function finish(h, t, fn) { const e = $('end'); e.innerHTML = h; const b = document.createElement('button'); b.className = 'main'; b.textContent = t; b.onclick = fn; e.append(b); e.hidden = false; e.scrollIntoView({block: 'nearest'}); }
+$('begin').onclick = () => { if (D) $('rules').hidden = true; else newDay(); $('begin').textContent = '接着玩'; }; $('help').onclick = () => { $('rules').hidden = !$('rules').hidden; };
+</script></body></html>
